@@ -9,7 +9,7 @@ class Approval(models.Model):
     _description = "Dynamic Approval"
 
     name = fields.Char(required=True, index=True, string="Name")
-    minimum_amount = fields.Float(string='Minimum Amount')
+    minimum_amount = fields.Float(string='Minimum Amount', default=0.0)
     is_sale_person = fields.Boolean('Sales Person Always in CC')
     approval_line_ids = fields.One2many('approval.approval.line', 'approval_id', string='Approval Lines')
 
