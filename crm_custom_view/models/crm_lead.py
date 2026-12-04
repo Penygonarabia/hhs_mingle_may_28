@@ -56,6 +56,8 @@ class CrmLead(models.Model):
     '''Code Added on June 20 2026 by Vijaya Bhaskar'''
     customer_name = fields.Char(string = "Customer")
 
+   
+
     
     @api.depends('partner_id', 'customer_name')
     def _compute_name(self):
