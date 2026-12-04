@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
+from datetime import timedelta
 from odoo import fields, models, api, _
+from odoo.osv import expression
 from odoo.exceptions import ValidationError
 import re
 import logging
@@ -70,28 +72,41 @@ class CrmCommercialQuotation(models.Model):
             )
 
         # 20261121 Gokul Region
+    @api.model
+    def _get_user_region_city_domain(self):
+        if self.env.su or self.env.context.get("ignore_region_filter"):
+            return []
+        user = self.env.user
+        dom = []
+        if user.crm_commercial_region_id:
+            dom.append(("region_id", "=", user.crm_commercial_region_id.id))
+        if user.crm_commercial_city_id:
+            dom.append(("city_id", "=", user.crm_commercial_city_id.id))
+        return dom
 
     @api.model
     def _search(self, domain, offset=0, limit=None, order=None):
-        user = self.env.user
-        if (
-                user.crm_commercial_region_id
-                and not self.env.su
-                and not self.env.context.get("ignore_region_filter")
-        ):
-            domain = [("region_id", "=", user.crm_commercial_region_id.id)] + list(domain)
+        region_city_dom = self._get_user_region_city_domain()
+        if region_city_dom:
+            is_id_search = any(
+                isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
+                for term in domain
+            )
+            if not is_id_search:
+                domain = expression.AND([region_city_dom, list(domain)])
         return super()._search(domain, offset=offset, limit=limit, order=order)
 
     # 20261121 Gokul Region
     @api.model
     def _read_group(self, domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, order=None):
-        user = self.env.user
-        if (
-                user.crm_commercial_region_id
-                and not self.env.su
-                and not self.env.context.get("ignore_region_filter")
-        ):
-            domain = [("region_id", "=", user.crm_commercial_region_id.id)] + list(domain)
+        region_city_dom = self._get_user_region_city_domain()
+        if region_city_dom:
+            is_id_search = any(
+                isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
+                for term in domain
+            )
+            if not is_id_search:
+                domain = expression.AND([region_city_dom, list(domain)])
         return super()._read_group(
             domain, groupby=groupby, aggregates=aggregates, having=having, offset=offset, limit=limit, order=order
         )
@@ -149,6 +164,63 @@ class CrmCommercialQuotation(models.Model):
         default=lambda self: self._default_warehouse_id(),
     )
 
+    work_center_id = fields.Many2one(
+        "work.center.location",
+        string="Work Center",
+        compute="_compute_work_center_id",
+        store=True,
+        readonly=False,
+    )
+
+    def _get_city_work_center(self, city):
+        if not city:
+            return False
+        if hasattr(city, "def_work_center_id") and city.def_work_center_id:
+            return city.def_work_center_id
+        if city.name:
+            wc = self.env["work.center.location"].search([
+                "|", ("name", "ilike", city.name.strip()), ("code", "ilike", city.name.strip())
+            ], limit=1)
+            if wc:
+                return wc
+        return False
+
+    def _get_work_center(self, vals=None):
+        vals = vals or {}
+        if vals.get("work_center_id"):
+            return self.env["work.center.location"].browse(vals["work_center_id"])
+        city_id = vals.get("city_id") or (self and hasattr(self, "city_id") and self.city_id.id)
+        if city_id:
+            city_wc = self._get_city_work_center(self.env["res.city"].browse(city_id))
+            if city_wc:
+                return city_wc
+        if self and hasattr(self, "work_center_id") and self.work_center_id:
+            return self.work_center_id
+        lead_id = vals.get("lead_id") or (self and hasattr(self, "lead_id") and self.lead_id.id)
+        if lead_id:
+            lead = self.env["crm.commercial.lead"].browse(lead_id)
+            if hasattr(lead, "work_center_id") and lead.work_center_id:
+                return lead.work_center_id
+        wh_id = vals.get("warehouse_id") or (self and hasattr(self, "warehouse_id") and self.warehouse_id.id)
+        if wh_id:
+            warehouse = self.env["stock.warehouse"].browse(wh_id)
+            if hasattr(warehouse, "work_center_id") and warehouse.work_center_id:
+                return warehouse.work_center_id
+            elif hasattr(warehouse, "work_center_ids") and warehouse.work_center_ids:
+                return warehouse.work_center_ids[0]
+        if hasattr(self.env.user, "default_work_center_id") and self.env.user.default_work_center_id:
+            return self.env.user.default_work_center_id[0]
+        return False
+
+    @api.depends("city_id", "city_id.def_work_center_id", "lead_id", "lead_id.work_center_id", "warehouse_id", "partner_id")
+    def _compute_work_center_id(self):
+        for rec in self:
+            city_wc = rec._get_city_work_center(rec.city_id)
+            if city_wc:
+                rec.work_center_id = city_wc
+            elif not rec.work_center_id:
+                rec.work_center_id = rec._get_work_center()
+
     @api.model
     def _default_warehouse_id(self):
         user = self.env.user
@@ -179,6 +251,10 @@ class CrmCommercialQuotation(models.Model):
             default_salesman = self._default_assigned_id()
             if default_salesman:
                 res["assigned_id"] = default_salesman
+        if "category_id" in fields_list and not res.get("category_id"):
+            default_categ = self._default_category_id()
+            if default_categ:
+                res["category_id"] = default_categ
         return res
 
     capacity = fields.Char(string="Capacity")
@@ -203,60 +279,107 @@ class CrmCommercialQuotation(models.Model):
     )
 
     @api.model
+    def _is_show_product_category(self):
+        val = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param(
+                "crm_commercial.show_crm_commerical_product_category",
+                default="no",
+            )
+        )
+        return str(val or "").strip().lower() in ("yes", "true", "1")
+
+    @api.model
     def _default_category_id(self):
         ICP = self.env["ir.config_parameter"].sudo()
-
+        if self._is_show_product_category():
+            category_id = ICP.get_param(
+                "crm_commercial.crm_product_category_id",
+                default=False,
+            )
+            if category_id:
+                try:
+                    cat = self.env["product.category"].browse(int(category_id)).exists()
+                    if cat:
+                        return cat.id
+                except (ValueError, TypeError):
+                    pass
+        mda_category = self.env["product.category"].search(
+            [("code", "=", "MDA")],
+            limit=1,
+        )
+        if mda_category:
+            return mda_category.id
         category_id = ICP.get_param(
             "crm_commercial.crm_product_category_id",
             default=False,
         )
-        return int(category_id) if category_id else False
+        try:
+            return int(category_id) if category_id else False
+        except (ValueError, TypeError):
+            return False
 
-    # @api.depends("product_category_id")
+    @api.depends("category_id")
+    @api.depends_context("uid")
     def _compute_crm_product_category_ids(self):
         ICP = self.env["ir.config_parameter"].sudo()
-
-        show_product_category = ICP.get_param(
-            "crm_commercial.show_crm_commerical_product_category",
-            default="",
-        )
+        show_product_category = self._is_show_product_category()
         configured_category_id = ICP.get_param(
-            "crm_commercial.crm_product_category_ids",
+            "crm_commercial.crm_product_category_id",
             default="",
         )
-        for rec in self:
-            rec.crm_product_category_ids = False
-            if show_product_category == "True" and configured_category_id:
-                try:
-                    configured_category_id = int(configured_category_id)
-                except (ValueError, TypeError):
-                    configured_category_id = False
-
+        configured_category = self.env["product.category"]
+        if configured_category_id:
+            try:
+                configured_id = int(configured_category_id)
+            except (ValueError, TypeError):
+                configured_id = False
+            if configured_id:
                 configured_category = (
-                    self.env["product.category"].browse(configured_category_id).exists()
-                    if configured_category_id
-                    else self.env["product.category"]
+                    self.env["product.category"].browse(configured_id).exists()
                 )
 
-                # Get all root categories
-                product_categories = self.env["product.category"].search(
-                    [
-                        ("parent_id", "=", False),
-                    ]
-                )
+        if show_product_category:
+            root_categories = self.env["product.category"].search(
+                [("parent_id", "=", False)]
+            )
+            product_categories = configured_category | root_categories
+        else:
+            product_categories = self.env["product.category"].search(
+                [("code", "=", "MDA")],
+                limit=1,
+            )
+            if not product_categories:
+                product_categories = configured_category
 
-                # Configured category + all other root categories
-                product_categories = configured_category | product_categories
+        for rec in self:
+            rec.crm_product_category_ids = [(6, 0, product_categories.ids)]
 
-                rec.crm_product_category_ids = [(6, 0, product_categories.ids)]
-
+    @api.depends("category_id", "crm_product_category_ids")
+    @api.depends_context("uid")
+    def _compute_allowed_product_category_ids(self):
+        Category = self.env["product.category"].sudo()
+        show_product_category = self._is_show_product_category()
+        for rec in self:
+            if show_product_category:
+                roots = rec.category_id
             else:
-                mda_category = self.env["product.category"].search(
-                    [("code", "=", "MDA")],
-                    limit=1,
-                )
+                roots = Category.search([("code", "=", "MDA")], limit=1)
+                if not roots:
+                    roots = rec.crm_product_category_ids or rec.category_id
 
-                rec.crm_product_category_ids = [(6, 0, mda_category.ids)]
+            descendants = Category
+            frontier = roots
+            while frontier:
+                children = Category.search([("parent_id", "in", frontier.ids)]) - descendants - roots
+                descendants |= children
+                frontier = children
+
+            allowed = descendants.filtered(
+                lambda c: c.use_for_crm_commercial and not c.exclude_category
+            )
+            rec.allowed_product_category_ids = [(6, 0, allowed.ids)]
 
     # date oct 7 2026
     warehouse_ids = fields.Many2many(
@@ -453,11 +576,20 @@ class CrmCommercialQuotation(models.Model):
             self.zip = lead.zip
             if lead.warehouse_id:
                 self.warehouse_id = lead.warehouse_id
+            city_wc = self._get_city_work_center(self.city_id)
+            if city_wc:
+                self.work_center_id = city_wc
+            elif hasattr(lead, "work_center_id") and lead.work_center_id:
+                self.work_center_id = lead.work_center_id
             self.assigned_id = lead.assigned_id
             self.project_category_id = lead.project_category_id
             self.project_name = lead.name
             self.tag_ids = lead.tag_ids
             self.expected_confirmation_date = lead.expected_confirmation_date
+            if lead.product_group_id:
+                self.category_id = lead.product_group_id
+            if lead.product_category_ids:
+                self.product_category_ids = [(6, 0, lead.product_category_ids.ids)]
 
         else:
             self.lead_no = False
@@ -580,10 +712,57 @@ class CrmCommercialQuotation(models.Model):
         self.assigned_id = self._default_assigned_id()
         self.project_category_id = False
         self.project_name = False
+        self.category_id = self._default_category_id()
+        self.product_category_ids = [(5, 0, 0)]
         self.expected_confirmation_date = False
         self.tag_ids = [(5, 0, 0)]
 
-    partner_id = fields.Many2one("res.partner", string="Customer No", index=True)
+    @api.onchange("category_id")
+    def _onchange_category_id(self):
+        if not self.category_id:
+            if self.show_product_category:
+                self.product_category_ids = [(5, 0, 0)]
+        elif self.product_category_ids:
+            valid_cats = self.env["product.category"].search([
+                ("id", "in", self.product_category_ids.ids),
+                ("id", "child_of", self.category_id.id),
+                ("id", "!=", self.category_id.id),
+            ])
+            if set(valid_cats.ids) != set(self.product_category_ids.ids):
+                self.product_category_ids = [(6, 0, valid_cats.ids)]
+
+    @api.model
+    def _default_restrict_customer_salesman_id(self):
+        if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
+            return self._default_assigned_id() or self.env.user.id
+        return False
+
+    @api.depends("assigned_id")
+    @api.depends_context("uid")
+    def _compute_restrict_customer_salesman_id(self):
+        restricted = self.env["res.config.settings"]._is_customer_restricted_by_salesman()
+        for rec in self:
+            rec.restrict_customer_salesman_id = (
+                (rec.assigned_id or self.env.user).id if restricted else False
+            )
+
+    @api.model
+    def _get_partner_domain(self):
+        domain = [("partner_type_hhs", "in", ["customer", "both"]), ("sub_partner_type", "in", ["crm_lead", "project"])]
+        if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
+            domain.append(("user_id", "=", self.env.user.id))
+        return domain
+
+    restrict_customer_salesman_id = fields.Many2one(
+        "res.users",
+        string="Restrict Customer Salesman",
+        compute="_compute_restrict_customer_salesman_id",
+        default=_default_restrict_customer_salesman_id,
+    )
+
+    partner_id = fields.Many2one(
+        "res.partner", string="Customer No", index=True, domain=_get_partner_domain
+    )
     to_name = fields.Char(string="To", required=True)
     email = fields.Char(string="Email", required=True)
     phone = fields.Char(string="Mobile number", required=True)
@@ -643,6 +822,9 @@ class CrmCommercialQuotation(models.Model):
             if self.city_id.state_id:
                 self.state_id = self.city_id.state_id
                 self.region_id = self.city_id.region_id
+            city_wc = self._get_city_work_center(self.city_id)
+            if city_wc:
+                self.work_center_id = city_wc
 
     @api.onchange("country_id")
     def _onchange_country_id_reset_city(self):
@@ -1060,6 +1242,11 @@ class CrmCommercialQuotation(models.Model):
         string="CRM Product Category",
         compute="_compute_crm_product_category_ids",
     )
+    allowed_product_category_ids = fields.Many2many(
+        "product.category",
+        string="Allowed Product Groups",
+        compute="_compute_allowed_product_category_ids",
+    )
     # products_category_ids = fields.Many2many(
     #     "product.category",
     #     "crm_commercial_quotation_products_category_rel",
@@ -1075,6 +1262,7 @@ class CrmCommercialQuotation(models.Model):
     expected_gross_margin = fields.Float(
         string="Expected Gross Margin %", readonly=True
     )
+    approved_date = fields.Date(string="Approved Date", readonly=True, copy=False)
     expected_confirmation_date = fields.Date(string="Expected Confirmation Date")
     date = fields.Date(string="Date", default=fields.Date.context_today, required=True)
     expiry_date = fields.Date(string="Expiry Date")
@@ -1087,6 +1275,18 @@ class CrmCommercialQuotation(models.Model):
         # required=True,
     )
 
+    @api.model
+    def _get_quotation_expiry_days(self):
+        val = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("crm_commercial.quotation_expiry_days", default="0")
+        )
+        try:
+            return int(val or 0)
+        except (ValueError, TypeError):
+            return 0
+
     @api.constrains(
         'expiry_date',
         'expected_confirmation_date',
@@ -1095,21 +1295,21 @@ class CrmCommercialQuotation(models.Model):
     def _check_date_sequence(self):
         for record in self:
             if (
-                    record.expiry_date
-                    and record.expected_confirmation_date
-                    and record.expiry_date >= record.expected_confirmation_date
+                    record.expected_confirmation_date
+                    and record.expiry_date
+                    and record.expected_confirmation_date >= record.expiry_date
             ):
                 raise ValidationError(
-                    _("Expected Confirmation Date must be greather Expiry Date.")
+                    _("Expiry Date must be greater than Expected Confirmation Date.")
                 )
 
             if (
-                    record.expected_confirmation_date
+                    record.expiry_date
                     and record.project_expected_closure_date
-                    and record.expected_confirmation_date >= record.project_expected_closure_date
+                    and record.expiry_date >= record.project_expected_closure_date
             ):
                 raise ValidationError(
-                    _("Project Expected Closure Date  must be greater than Expected Confirmation Date.")
+                    _("Project Expected Closure Date must be greater than Expiry Date.")
                 )
 
     @api.onchange("expiry_date")
@@ -1508,6 +1708,25 @@ class CrmCommercialQuotation(models.Model):
             if not vals.get("settings_tab") and combined_settings.strip():
                 vals["settings_tab"] = combined_settings
 
+            if vals.get("state") == "approved":
+                today = fields.Date.context_today(self)
+                if not vals.get("approved_date"):
+                    vals["approved_date"] = today
+                days = self._get_quotation_expiry_days()
+                if days > 0:
+                    if not vals.get("expected_confirmation_date"):
+                        new_exp_conf = today + timedelta(days=days)
+                        vals["expected_confirmation_date"] = new_exp_conf
+                    else:
+                        new_exp_conf = fields.Date.to_date(vals["expected_confirmation_date"])
+                    if not vals.get("expiry_date"):
+                        new_expiry = new_exp_conf + timedelta(days=days)
+                        vals["expiry_date"] = new_expiry
+                    else:
+                        new_expiry = fields.Date.to_date(vals["expiry_date"])
+                    if not vals.get("project_expected_closure_date"):
+                        vals["project_expected_closure_date"] = new_expiry + timedelta(days=days)
+
             # Auto-create / link res.partner when phone or email is provided
             # but no partner_id is explicitly set on the record.
             if not vals.get("partner_id") and (vals.get("phone") or vals.get("email")):
@@ -1536,6 +1755,7 @@ class CrmCommercialQuotation(models.Model):
                         "country_id": vals.get("country_id") or False,
                         "partner_type_hhs": "customer",
                         "sub_partner_type": "project",
+                        "user_id": vals.get("assigned_id") or self.env.user.id,
                     }
                     if vals.get("city_id"):
                         partner_vals["customer_city_id"] = vals["city_id"]
@@ -1592,6 +1812,25 @@ class CrmCommercialQuotation(models.Model):
                 if rec.dsi_type in ("zero", "original"):
                     vals["dsi_percent"] = 0.0
                     break
+
+        if vals.get("state") == "approved":
+            today = fields.Date.context_today(self)
+            if "approved_date" not in vals:
+                vals["approved_date"] = today
+            days = self._get_quotation_expiry_days()
+            if days > 0:
+                if "expected_confirmation_date" not in vals:
+                    new_exp_conf = today + timedelta(days=days)
+                    vals["expected_confirmation_date"] = new_exp_conf
+                else:
+                    new_exp_conf = fields.Date.to_date(vals["expected_confirmation_date"])
+                if "expiry_date" not in vals:
+                    new_expiry = new_exp_conf + timedelta(days=days)
+                    vals["expiry_date"] = new_expiry
+                else:
+                    new_expiry = fields.Date.to_date(vals["expiry_date"])
+                if "project_expected_closure_date" not in vals:
+                    vals["project_expected_closure_date"] = new_expiry + timedelta(days=days)
 
         if "state" in vals:
             for rec in self:
@@ -1706,31 +1945,37 @@ class CrmCommercialQuotation(models.Model):
 
             if rec.dsi_type == "zero":
                 rec.dsi_percent = 0.0
-                total_dsi = 0.0
-            elif rec.dsi_type == "original":
-                rec.dsi_percent = 0.0
-                total_dsi = sum(
-                    ((l.product_id.dsi_amount or 0.0) if l.product_id else 0.0) * (l.qty or 0.0)
-                    for l in product_lines
-                )
-            else:
-                total_dsi = total_selling * ((rec.dsi_percent or 0.0) / 100.0)
-
-            if not total_selling or not total_dsi:
                 for line in product_lines:
                     if line.dsi != 0.0:
                         line.dsi = 0.0
-            else:
-                allocated = 0.0
-                for line in product_lines[:-1]:
-                    line_selling = (line.qty or 0.0) * (line.sale_price or 0.0)
-                    new_dsi = round((total_dsi / total_selling) * line_selling, 2)
+            elif rec.dsi_type == "original":
+                rec.dsi_percent = 0.0
+                for line in product_lines:
+                    new_dsi = round(
+                        ((line.product_id.dsi_amount or 0.0) if line.product_id else 0.0)
+                        * (line.qty or 0.0),
+                        2,
+                    )
                     if round(line.dsi or 0.0, 2) != new_dsi:
                         line.dsi = new_dsi
-                    allocated += new_dsi
-                last_dsi = round(total_dsi - allocated, 2)
-                if round(product_lines[-1].dsi or 0.0, 2) != last_dsi:
-                    product_lines[-1].dsi = last_dsi
+            else:
+                total_dsi = total_selling * ((rec.dsi_percent or 0.0) / 100.0)
+
+                if not total_selling or not total_dsi:
+                    for line in product_lines:
+                        if line.dsi != 0.0:
+                            line.dsi = 0.0
+                else:
+                    allocated = 0.0
+                    for line in product_lines[:-1]:
+                        line_selling = (line.qty or 0.0) * (line.sale_price or 0.0)
+                        new_dsi = round((total_dsi / total_selling) * line_selling, 2)
+                        if round(line.dsi or 0.0, 2) != new_dsi:
+                            line.dsi = new_dsi
+                        allocated += new_dsi
+                    last_dsi = round(total_dsi - allocated, 2)
+                    if round(product_lines[-1].dsi or 0.0, 2) != last_dsi:
+                        product_lines[-1].dsi = last_dsi
 
     @api.onchange("line_ids")
     def _onchange_line_ids_support(self):
@@ -1774,6 +2019,7 @@ class CrmCommercialQuotation(models.Model):
         "line_ids.display_type",
         "line_ids.product_id",
         "line_ids.product_id.dsi_amount",
+        "line_ids.dsi",
         "supplier_support_recording",
         "dsi_type",
         "dsi_percent",
@@ -1788,13 +2034,8 @@ class CrmCommercialQuotation(models.Model):
             s = rec.supplier_support_recording or 0.0
             if rec.dsi_type == "zero":
                 c = 0.0
-            elif rec.dsi_type == "original":
-                c = sum(
-                    ((line.product_id.dsi_amount or 0.0) if line.product_id else 0.0) * (line.qty or 0.0)
-                    for line in product_lines
-                )
             else:
-                c = a * ((rec.dsi_percent or 0.0) / 100.0)
+                c = sum((line.dsi or 0.0) for line in product_lines)
             d = a * ((rec.salesman_commission_percent or 0.0) / 100.0)  # old logic
             e = a * ((rec.promotion_percent or 0.0) / 100.0)
             # 20261030 As Per Mr.Raju sir instruction S - special price support (special price support - net price)
@@ -2208,6 +2449,7 @@ class CrmCommercialQuotation(models.Model):
                     "zip": rec.zip,
                     # Header & commercial details
                     "warehouse_id": rec.warehouse_id.id,
+                    "work_center_id": rec.work_center_id.id if rec.work_center_id else False,
                     "assigned_id": rec.assigned_id.id,
                     "project_category_id": (
                         rec.project_category_id.id if rec.project_category_id else False
@@ -2303,13 +2545,14 @@ class CrmCommercialQuotation(models.Model):
     # oct 14 2026
     show_product_category = fields.Boolean(
         string="Show Product Category",
-        default=lambda self: (
-                self.env["ir.config_parameter"].sudo().get_param(
-                    "crm_commercial.show_crm_commerical_product_category",
-                    default="no",
-                ) == "yes"
-        ),
+        compute="_compute_show_product_category",
     )
+
+    @api.depends_context("uid")
+    def _compute_show_product_category(self):
+        value = self._is_show_product_category()
+        for record in self:
+            record.show_product_category = value
 
     def action_close_quotation(self):
         for rec in self:
@@ -2514,6 +2757,12 @@ class CrmCommercialQuotationLine(models.Model):
     def _onchange_dsi_line_values(self):
         for line in self:
             if line.quotation_id:
+                if line.quotation_id.dsi_type == "original" and not line.display_type:
+                    line.dsi = round(
+                        ((line.product_id.dsi_amount or 0.0) if line.product_id else 0.0)
+                        * (line.qty or 0.0),
+                        2,
+                    )
                 line.quotation_id._distribute_dsi()
 
     # smc = fields.Float(
@@ -3025,6 +3274,9 @@ class CrmCommercialQuotationLine(models.Model):
         records = super(CrmCommercialQuotationLine, self).create(vals_list)
         if not self.env.context.get("skip_linked_product_addition"):
             records._add_linked_product_line()
+        if not self.env.context.get("skip_distribute_dsi"):
+            for quotation in records.mapped("quotation_id"):
+                quotation.with_context(skip_distribute_dsi=True)._distribute_dsi()
         return records
 
     def write(self, vals):
