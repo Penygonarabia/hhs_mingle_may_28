@@ -42,6 +42,7 @@ class CrmCommercialLead(models.Model):
         required=True,
         readonly=True,
     )
+    lead_id=fields.Char("lead id")
 
     warehouse_id = fields.Many2one(
         "stock.warehouse",
