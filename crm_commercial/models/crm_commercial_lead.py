@@ -1,7 +1,11 @@
 # -*- coding: utf-8 -*-
+from datetime import datetime
 from odoo import fields, models, api, _
-from odoo.exceptions import ValidationError
+from odoo.osv import expression
+from odoo.exceptions import ValidationError, UserError
 import re
+
+LEAD_APPROVAL_SUMMARY = 'Lead approval required'
 
 
 class CrmCommercialLead(models.Model):
@@ -47,9 +51,96 @@ class CrmCommercialLead(models.Model):
         default=lambda self: self._default_warehouse_id(),
     )
 
+    work_center_id = fields.Many2one(
+        "work.center.location",
+        string="Work Center",
+        compute="_compute_work_center_id",
+        store=True,
+        readonly=False,
+    )
+
+    def _get_city_work_center(self, city):
+        if not city:
+            return False
+        if hasattr(city, "def_work_center_id") and city.def_work_center_id:
+            return city.def_work_center_id
+        if city.name:
+            wc = self.env["work.center.location"].search([
+                "|", ("name", "ilike", city.name.strip()), ("code", "ilike", city.name.strip())
+            ], limit=1)
+            if wc:
+                return wc
+        return False
+
+    @api.depends("city_id", "city_id.def_work_center_id", "warehouse_id", "partner_id")
+    def _compute_work_center_id(self):
+        for rec in self:
+            city_wc = rec._get_city_work_center(rec.city_id)
+            if city_wc:
+                rec.work_center_id = city_wc
+            elif not rec.work_center_id:
+                rec.work_center_id = rec._get_work_center()
+
+
     @api.model
     def _default_warehouse_id(self):
         return self.env.user.crm_commercial_default_warehouse_id.id or False
+
+    # 20261121 Gokul Region
+    @api.model
+    def _get_user_region_city_domain(self):
+        if self.env.su or self.env.context.get("ignore_region_filter"):
+            return []
+        user = self.env.user
+        dom = []
+        if user.crm_commercial_region_id:
+            dom.append(("region_id", "=", user.crm_commercial_region_id.id))
+        if user.crm_commercial_city_id:
+            dom.append(("city_id", "=", user.crm_commercial_city_id.id))
+        return dom
+
+    @api.model
+    def _search(self, domain, offset=0, limit=None, order=None):
+        region_city_dom = self._get_user_region_city_domain()
+        if region_city_dom:
+            is_id_search = any(
+                isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
+                for term in domain
+            )
+            if not is_id_search:
+                domain = expression.AND([region_city_dom, list(domain)])
+        if self.env.context.get("filter_confirmed_leads"):
+            confirmed_quotes = self.env["crm.commercial.quotation"].sudo().search([
+                ("lead_id", "!=", False),
+                ("state", "in", ["confirmed", "partially_delivered", "delivered"]),
+            ])
+            confirmed_lead_ids = confirmed_quotes.mapped("lead_id").ids
+            if confirmed_lead_ids:
+                domain = expression.AND([[("id", "not in", confirmed_lead_ids)], list(domain)])
+        return super()._search(domain, offset=offset, limit=limit, order=order)
+
+    # 20261121 Gokul Region
+    @api.model
+    def _read_group(self, domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, order=None):
+        region_city_dom = self._get_user_region_city_domain()
+        if region_city_dom:
+            is_id_search = any(
+                isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
+                for term in domain
+            )
+            if not is_id_search:
+                domain = expression.AND([region_city_dom, list(domain)])
+        if self.env.context.get("filter_confirmed_leads"):
+            confirmed_quotes = self.env["crm.commercial.quotation"].sudo().search([
+                ("lead_id", "!=", False),
+                ("state", "in", ["confirmed", "partially_delivered", "delivered"]),
+            ])
+            confirmed_lead_ids = confirmed_quotes.mapped("lead_id").ids
+            if confirmed_lead_ids:
+                domain = expression.AND([[("id", "not in", confirmed_lead_ids)], list(domain)])
+        return super()._read_group(
+            domain, groupby=groupby, aggregates=aggregates, having=having, offset=offset, limit=limit, order=order
+        )
 
     # date oct 7 2026
     warehouse_ids = fields.Many2many(
@@ -76,9 +167,41 @@ class CrmCommercialLead(models.Model):
     # is_customer_type,
     # @api.depends("customer_type_id"),
     # @api.onchange("customer_type_id")
+    @api.model
+    def _default_restrict_customer_salesman_id(self):
+        if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
+            return self.env.user.id
+        return False
+
+    @api.depends("assigned_id")
+    @api.depends_context("uid")
+    def _compute_restrict_customer_salesman_id(self):
+        restricted = self.env["res.config.settings"]._is_customer_restricted_by_salesman()
+        for rec in self:
+            rec.restrict_customer_salesman_id = (
+                (rec.assigned_id or self.env.user).id if restricted else False
+            )
+
+    @api.model
+    def _get_partner_domain(self):
+        domain = [
+            ("partner_type_hhs", "in", ["customer", "both"]),
+            ("sub_partner_type", "in", ["crm_lead", "project"]),
+        ]
+        if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
+            domain.append(("user_id", "=", self.env.user.id))
+        return domain
+
+    restrict_customer_salesman_id = fields.Many2one(
+        "res.users",
+        string="Restricted Customer Salesman",
+        compute="_compute_restrict_customer_salesman_id",
+        default=lambda self: self._default_restrict_customer_salesman_id(),
+    )
     partner_id = fields.Many2one(
         "res.partner",
         string="Customer/Lead",
+        domain=lambda self: self._get_partner_domain(),
         # required=True,
     )
 
@@ -198,18 +321,74 @@ class CrmCommercialLead(models.Model):
             self.zip = False
             self.custom_partner = False
 
+    def _validate_not_blocked_customer(self, partner):
+        if partner and getattr(partner, "blocked_customer", False):
+            if getattr(partner, "blocked_reason", False):
+                raise ValidationError(
+                    _("%s is Blocked Customer.The reason is '%s'.")
+                    % (partner.name, partner.blocked_reason)
+                )
+            raise ValidationError(_("%s is Blocked Customer.") % partner.name)
+
+    def _find_blocked_customer_by_phone(self, phone):
+        phone = phone.strip() if phone else False
+        if not phone:
+            return self.env["res.partner"]
+        Partner = self.env["res.partner"].sudo().with_context(active_test=False)
+        blocked = Partner.search([
+            ("blocked_customer", "=", True),
+            "|",
+            ("mobile", "=", phone),
+            ("phone", "=", phone),
+        ], limit=1)
+        if blocked:
+            return blocked
+
+        digits = re.sub(r"\D", "", phone)
+        if not digits:
+            return self.env["res.partner"]
+
+        all_blocked = Partner.search([
+            ("blocked_customer", "=", True),
+            "|",
+            ("mobile", "!=", False),
+            ("phone", "!=", False),
+        ])
+        for partner in all_blocked:
+            for val in (partner.mobile, partner.phone):
+                if not val:
+                    continue
+                p_digits = re.sub(r"\D", "", val)
+                if not p_digits:
+                    continue
+                if p_digits == digits or (
+                    len(digits) >= 9 and len(p_digits) >= 9 and p_digits[-9:] == digits[-9:]
+                ):
+                    return partner
+        return self.env["res.partner"]
+
     @api.onchange("partner_id")
     def _onchange_partner_id(self):
         if self.partner_id:
+            self._validate_not_blocked_customer(self.partner_id)
             self.phone = self.partner_id.mobile or self.partner_id.phone
             self.email = self.partner_id.email
             self.street = self.partner_id.street
             self.street2 = self.partner_id.street2
             self.city_id = self.partner_id.customer_city_id
+            city_wc = self._get_city_work_center(self.city_id)
+            if city_wc:
+                self.work_center_id = city_wc
             self.state_id = self.partner_id.state_id
             self.region_id = self.partner_id.region_id
             self.country_id = self.partner_id.country_id
             self.zip = self.partner_id.zip
+            if hasattr(self.partner_id, "district_id") and self.partner_id.district_id:
+                self.district = self.partner_id.district_id
+            if hasattr(self.partner_id, "company_name") and self.partner_id.company_name and not self.company_name:
+                self.company_name = self.partner_id.company_name
+            if hasattr(self.partner_id, "phone") and self.partner_id.phone and not self.phone_number:
+                self.phone_number = self.partner_id.phone
             self.existing_partner_id = self.partner_id
 
             customer_type = self.env["crm.commercial.customer.type"].search(
@@ -225,60 +404,108 @@ class CrmCommercialLead(models.Model):
             self.existing_partner_id = False
 
     @api.onchange("phone", "email")
-    def _onchange_phone_check_partner(self):
+    def _onchange_phone_email_check_partner(self):
         if not self.phone and not self.email:
             return
 
-        partner = False
+        phone = self.phone.strip() if self.phone else False
+        email = self.email.strip() if self.email else False
 
-        if self.phone:
-            phone = self.phone.strip()
+        if phone:
+            blocked_partner = self._find_blocked_customer_by_phone(phone)
+            if blocked_partner:
+                self._validate_not_blocked_customer(blocked_partner)
 
+        # If partner_id is already selected, check if phone/email belongs to this same partner
+        if self.partner_id:
+            self._validate_not_blocked_customer(self.partner_id)
+            partner_mobile = (self.partner_id.mobile or "").strip()
+            partner_phone = (self.partner_id.phone or "").strip()
+            partner_email = (self.partner_id.email or "").strip()
+            phone_matches = (not phone) or (phone == partner_mobile) or (phone == partner_phone)
+            email_matches = (not email) or (email == partner_email)
+            if phone_matches and email_matches:
+                # Same customer already selected; no need to show popup
+                return
+
+        # Search res.partner for another customer with matching mobile/phone first, then email
+        base_domain = [
+            ("partner_type_hhs", "in", ["customer"]),
+            ("sub_partner_type", "in", ["crm_lead", "project"]),
+        ]
+        if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
+            salesman_id = (self.assigned_id or self.env.user).id
+            base_domain.append(("user_id", "=", salesman_id))
+        if self.partner_id:
+            base_domain = [("id", "!=", self.partner_id.id)] + base_domain
+
+        partner = self.env["res.partner"]
+        matched_by_phone = False
+        if phone:
             partner = self.env["res.partner"].search(
-                [
-                    ("mobile", "=", phone),
-                ],
+                base_domain + ["|", ("mobile", "=", phone), ("phone", "=", phone)],
                 limit=1,
             )
-
-        # If phone is not found, search by email
-        if not partner and self.email:
-            email = self.email.strip()
-
+            if partner:
+                matched_by_phone = True
+        if not partner and email:
             partner = self.env["res.partner"].search(
-                [("email", "=", email)],
+                base_domain + [("blocked_customer", "=", False), ("email", "=", email)],
                 limit=1,
             )
 
         if partner:
-            # Set customer type
-            customer_type = self.env["crm.commercial.customer.type"].search(
-                [("code", "=", "01")],
-                limit=1,
-            )
+            if matched_by_phone:
+                self._validate_not_blocked_customer(partner)
+            self.existing_partner_id = partner.id
 
-            if customer_type:
-                self.customer_type_id = customer_type
-                self.is_customer_type = True
+            # If partner is not already set on lead, set it and auto-fill details
+            if not self.partner_id:
+                customer_type = self.env["crm.commercial.customer.type"].search(
+                    [("code", "=", "01")],
+                    limit=1,
+                )
+                if customer_type:
+                    self.customer_type_id = customer_type
+                    self.is_customer_type = True
 
-            # Set partner
-            self.partner_id = partner
-            self.existing_partner_id = partner
+                self.partner_id = partner
+                self.phone = partner.mobile or partner.phone or self.phone
+                self.email = partner.email or self.email
+                self.street = partner.street
+                self.street2 = partner.street2
+                self.city_id = partner.customer_city_id
+                city_wc = self._get_city_work_center(self.city_id)
+                if city_wc:
+                    self.work_center_id = city_wc
+                self.state_id = partner.state_id
+                self.region_id = partner.region_id
+                self.country_id = partner.country_id
+                self.zip = partner.zip
+                if hasattr(partner, "district_id") and partner.district_id:
+                    self.district = partner.district_id
+                if hasattr(partner, "company_name") and partner.company_name:
+                    self.company_name = partner.company_name
+                if hasattr(partner, "phone") and partner.phone:
+                    self.phone_number = partner.phone
 
-            # Copy partner details
-            self.phone = partner.mobile or partner.phone
-            self.email = partner.email
-            self.street = partner.street
-            self.street2 = partner.street2
-            self.city_id = partner.customer_city_id
-            self.state_id = partner.state_id
-            self.region_id = partner.region_id
-            self.country_id = partner.country_id
-            self.zip = partner.zip
-            self.district = partner.district_id
+            phone_disp = partner.mobile or partner.phone or ""
+            email_disp = partner.email or ""
+            return {
+                "warning": {
+                    "title": _("Existing Customer Found"),
+                    "message": _(
+                        "Matching customer record found: %s (Phone: %s, Email: %s). Record linked to existing customer."
+                    )
+                    % (partner.name, phone_disp, email_disp),
+                }
+            }
+        else:
+            if not self.partner_id:
+                self.existing_partner_id = False
 
-    name = fields.Char(string="Lead / Project Name", required=True, index=True)
-    probability = fields.Float(string="Probability (%)")
+    name = fields.Char(string="Lead/Project Name", required=True, index=True)
+    probability = fields.Float(string="Probability (%)",required=True,default=10)
     position = fields.Char(string="Position")
 
     crm_product_category_ids = fields.Many2many(
@@ -290,7 +517,6 @@ class CrmCommercialLead(models.Model):
         string="CRM Product Category",
         compute="_compute_crm_product_category_ids",
     )
-
     product_category_ids = fields.Many2many(
         "product.category",
         string="Product Groups",
@@ -394,7 +620,7 @@ class CrmCommercialLead(models.Model):
 
         show_product_category = ICP.get_param(
             "crm_commercial.show_crm_commerical_product_category",
-            default="",
+            default="False",
         )
 
         configured_category_id = ICP.get_param(
@@ -402,41 +628,95 @@ class CrmCommercialLead(models.Model):
             default="",
         )
 
-        for rec in self:
-            rec.crm_product_category_ids = False
+        show_configured_category = (
+                str(show_product_category).strip().lower()
+                in ("true", "1", "yes")
+        )
 
-            if show_product_category == "True" and configured_category_id:
+        configured_category = self.env["product.category"]
 
-                try:
-                    configured_category_id = int(configured_category_id)
-                except (ValueError, TypeError):
-                    configured_category_id = False
+        if show_configured_category:
+            try:
+                category_id = int(configured_category_id)
+            except (ValueError, TypeError):
+                category_id = False
 
-                configured_category = (
-                    self.env["product.category"].browse(configured_category_id).exists()
-                    if configured_category_id
-                    else self.env["product.category"]
-                )
+            if category_id:
+                configured_category = self.env[
+                    "product.category"
+                ].browse(category_id).exists()
 
-                # Get all root categories
-                product_categories = self.env["product.category"].search(
-                    [
-                        ("parent_id", "=", False),
-                    ]
-                )
+        if show_configured_category and configured_category:
+            root_categories = self.env["product.category"].search([
+                ("parent_id", "=", False),
+            ])
 
-                # Configured category + all other root categories
-                product_categories = configured_category | product_categories
+            available_categories = configured_category | root_categories
 
-                rec.crm_product_category_ids = [(6, 0, product_categories.ids)]
+            for rec in self:
+                rec.crm_product_category_ids = [
+                    (6, 0, available_categories.ids)
+                ]
+        else:
+            mda_category = self.env["product.category"].search(
+                [("code", "=", "MDA")],
+                limit=1,
+            )
 
-            else:
-                mda_category = self.env["product.category"].search(
-                    [("code", "=", "MDA")],
-                    limit=1,
-                )
+            for rec in self:
+                rec.crm_product_category_ids = [
+                    (6, 0, mda_category.ids)
+                ] if mda_category else [(5, 0, 0)]
 
-                rec.crm_product_category_ids = [(6, 0, mda_category.ids)]
+    # @api.depends("creation_date", "product_category_ids")
+    # def _compute_crm_product_category_ids(self):
+    #     ICP = self.env["ir.config_parameter"].sudo()
+    #
+    #     show_product_category = ICP.get_param(
+    #         "crm_commercial.show_crm_commerical_product_category",
+    #         default="",
+    #     )
+    #
+    #     configured_category_id = ICP.get_param(
+    #         "crm_commercial.crm_product_category_id",
+    #         default="",
+    #     )
+    #
+    #     for rec in self:
+    #         rec.crm_product_category_ids = False
+    #
+    #         if show_product_category == "True" and configured_category_id:
+    #
+    #             try:
+    #                 configured_category_id = int(configured_category_id)
+    #             except (ValueError, TypeError):
+    #                 configured_category_id = False
+    #
+    #             configured_category = (
+    #                 self.env["product.category"].browse(configured_category_id).exists()
+    #                 if configured_category_id
+    #                 else self.env["product.category"]
+    #             )
+    #
+    #             # Get all root categories
+    #             product_categories = self.env["product.category"].search(
+    #                 [
+    #                     ("parent_id", "=", False),
+    #                 ]
+    #             )
+    #
+    #             # Configured category + all other root categories
+    #             product_categories = configured_category | product_categories
+    #
+    #             rec.crm_product_category_ids = [(6, 0, product_categories.ids)]
+    #
+    #         else:
+    #             mda_category = self.env["product.category"].search(
+    #                 [("code", "=", "MDA")],
+    #                 limit=1,
+    #             )
+    #
+    #             rec.crm_product_category_ids = [(6, 0, mda_category.ids)]
 
     @api.onchange("product_group_id")
     def _onchange_product_group_id(self):
@@ -453,10 +733,10 @@ class CrmCommercialLead(models.Model):
             if not is_child:
                 self.product_category_ids = False
 
-    capacity = fields.Char(string="Capacity")
+    capacity = fields.Char(string="Capacity",required=True)
     email = fields.Char(string="Email", required=True, index=True)
-    lead_value = fields.Float(string="Lead Value")
-    expected_confirmation_date = fields.Date(string="Expected Confirmation Date")
+    lead_value = fields.Float(string="Lead Value", required=True, default=0.0)
+    expected_confirmation_date = fields.Date(string="Expected Confirmation Date",required=True)
     phone = fields.Char(string="Mobile Number", required=True, index=True)
     description = fields.Text(string="Description")
 
@@ -486,7 +766,7 @@ class CrmCommercialLead(models.Model):
     city_id = fields.Many2one(
         "res.city",
         string="City",
-        domain="[('country_id', '=', country_id)]",
+        domain="[('country_id', '=?', country_id), ('region_id', '=?', region_id)]",
         required=True,
     )
     city = fields.Char(string="City Name")
@@ -502,10 +782,6 @@ class CrmCommercialLead(models.Model):
         domain="[('city_id', '=', city_id)]",
         required=True,
     )
-    # region_id = fields.Many2one("res.region", string="Region", required=True)
-    country_id = fields.Many2one(
-        "res.country", string="Country", default=_default_country_id
-    )
     #20261121 GOkul Region
     region_id = fields.Many2one(
         "res.region",
@@ -513,42 +789,47 @@ class CrmCommercialLead(models.Model):
         required=True,
         default=lambda self: self.env.user.crm_commercial_region_id.id or False,
     )
-    # 20261121 Gokul Region
-    @api.model
-    def _search(self, domain, offset=0, limit=None, order=None):
-        user = self.env.user
-        if (
-                user.crm_commercial_region_id
-                and not self.env.su
-                and not self.env.context.get("ignore_region_filter")
-        ):
-            domain = [("region_id", "=", user.crm_commercial_region_id.id)] + list(domain)
-        return super()._search(domain, offset=offset, limit=limit, order=order)
+    country_id = fields.Many2one(
+        "res.country", string="Country", default=_default_country_id
+    )
+    zip = fields.Char(string="Zip Code",required=True)
 
-    # 20261121 Gokul Region
-    @api.model
-    def _read_group(self, domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, order=None):
-        user = self.env.user
-        if (
-                user.crm_commercial_region_id
-                and not self.env.su
-                and not self.env.context.get("ignore_region_filter")
-        ):
-            domain = [("region_id", "=", user.crm_commercial_region_id.id)] + list(domain)
-        return super()._read_group(
-            domain, groupby=groupby, aggregates=aggregates, having=having, offset=offset, limit=limit, order=order
-        )
-    zip = fields.Char(string="Zip Code")
+    # @api.onchange("region_id")
+    # def _onchange_region_id(self):
+    #     if (
+    #         self.region_id
+    #         and self.city_id
+    #         and self.city_id.region_id
+    #         and self.city_id.region_id != self.region_id
+    #     ):
+    #         self.city_id = False
+    #         self.city = False
+    #         self.district = False
 
     # added in vengatesh sep 22 2026
     @api.onchange("city_id")
     def _onchange_city_id(self):
         if self.city_id:
             self.city = self.city_id.name
-            if self.city_id:
-                self.state_id = self.city_id.state_id
-                # self.country_id = self.city_id.country_id
-                self.region_id = self.city_id.region_id
+            self.state_id = self.city_id.state_id
+            # self.country_id = self.city_id.country_id
+            self.region_id = self.city_id.region_id
+            city_wc = self._get_city_work_center(self.city_id)
+            if city_wc:
+                self.work_center_id = city_wc
+
+    @api.onchange("warehouse_id")
+    def _onchange_warehouse_id_work_center(self):
+        if self.warehouse_id and not self._get_city_work_center(self.city_id):
+            if hasattr(self.warehouse_id, "work_center_id") and self.warehouse_id.work_center_id:
+                self.work_center_id = self.warehouse_id.work_center_id
+            elif hasattr(self.warehouse_id, "work_center_ids") and self.warehouse_id.work_center_ids:
+                self.work_center_id = self.warehouse_id.work_center_ids[0]
+            elif self.warehouse_id.name:
+                for w in self.env["work.center.location"].search([]):
+                    if w.name and w.name.lower() in self.warehouse_id.name.lower():
+                        self.work_center_id = w
+                        break
 
     @api.onchange("country_id")
     def _onchange_country_id_reset_city(self):
@@ -569,8 +850,9 @@ class CrmCommercialLead(models.Model):
         "res.users",
         string="Assigned Salesman",
         domain="[('is_salesman', '=', True)]",  # added in vengatesh sep 22 2026
-        default=lambda self: self.env.user,
+        default=lambda self: self.env.user if self.env.user.is_salesman else False,
         index=True,
+        required=True
     )
     tag_ids = fields.Many2many("crm.tag", string="Tags")
     existing_partner_id = fields.Many2one(
@@ -579,9 +861,43 @@ class CrmCommercialLead(models.Model):
     # existing_quotation_type_id=fields.Many2one("crm.commercial.quotation.type",string="Existing Quotation")
     # quotation_type_id=fields.Many2one("crm.commercial.quotation.type",string="Existing Quotation")
 
+    quotation_ids = fields.One2many(
+        "crm.commercial.quotation",
+        "lead_id",
+        string="Quotations",
+    )
+    is_confirmed = fields.Boolean(
+        string="Is Confirmed",
+        compute="_compute_is_confirmed",
+        search="_search_is_confirmed",
+    )
+
+    @api.depends("quotation_ids.state")
+    def _compute_is_confirmed(self):
+        for rec in self:
+            rec.is_confirmed = any(
+                q.state in ("confirmed", "partially_delivered", "delivered")
+                for q in rec.quotation_ids
+            )
+
+    def _search_is_confirmed(self, operator, value):
+        if operator not in ("=", "!="):
+            return []
+        target_confirmed = (value and operator == "=") or (not value and operator == "!=")
+        confirmed_quotes = self.env["crm.commercial.quotation"].sudo().search([
+            ("lead_id", "!=", False),
+            ("state", "in", ["confirmed", "partially_delivered", "delivered"]),
+        ])
+        confirmed_lead_ids = confirmed_quotes.mapped("lead_id").ids
+        if target_confirmed:
+            return [("id", "in", confirmed_lead_ids or [0])]
+        else:
+            return [("id", "not in", confirmed_lead_ids)]
+
     state = fields.Selection(
         [
             ("draft", "New"),
+            ("waiting", "Waiting For Approval"),
             ("approved", "Approved"),
             ("rejected", "Rejected"),
             ("converted", "Converted"),
@@ -591,6 +907,409 @@ class CrmCommercialLead(models.Model):
         tracking=True,
         index=True,
     )
+
+    company_id = fields.Many2one(
+        "res.company",
+        string="Company",
+        default=lambda self: self.env.company,
+        index=True,
+    )
+    is_approval = fields.Boolean(compute="_compute_is_approval")
+    suggested_ids = fields.Many2many(
+        "approval.approval",
+        string="Suggested Approval",
+        compute="_compute_suggested_ids",
+    )
+    lead_approval_id = fields.Many2one(
+        "approval.approval",
+        string="Approval Level",
+        copy=False,
+        compute="_compute_lead_approval_id",
+        store=True,
+        readonly=False,
+    )
+    approval_required = fields.Boolean(compute="_compute_approval_required")
+
+    user_ids = fields.Many2many(
+        "res.users",
+        "crm_lead_waiting_user_rel",
+        "lead_id",
+        "user_id",
+        string="Waiting Users",
+        copy=False,
+    )
+    group_ids = fields.Many2many(
+        "res.groups",
+        "crm_lead_waiting_group_rel",
+        "lead_id",
+        "group_id",
+        string="Waiting Groups",
+        copy=False,
+    )
+    approved_user_ids = fields.Many2many(
+        "res.users",
+        "crm_lead_approved_user_rel",
+        "lead_id",
+        "user_id",
+        string="Approved Users",
+        copy=False,
+    )
+    next_approval_level = fields.Char(copy=False)
+    current_waiting_approval_line_id = fields.Many2one(
+        "crm.commercial.lead.approved", copy=False
+    )
+    approved_line_ids = fields.One2many(
+        "crm.commercial.lead.approved",
+        "lead_id",
+        string="Approval Details",
+        copy=False,
+    )
+    is_approval_reject_button = fields.Boolean(
+        compute="_compute_is_approval_reject_button"
+    )
+    is_rejected = fields.Boolean(copy=False)
+    reject_date = fields.Datetime(copy=False)
+    rejected_user_id = fields.Many2one(
+        "res.users", string="Rejected By", copy=False
+    )
+    reject_reason = fields.Text(copy=False)
+
+    def _get_approval_company(self):
+        self.ensure_one()
+        for comp in [self.company_id, self.warehouse_id.company_id, self.env.company]:
+            if comp and comp.dynamic_approval:
+                return comp
+        return self.company_id or self.warehouse_id.company_id or self.env.company
+
+    def _get_approval_amount(self):
+        self.ensure_one()
+        return self.lead_value or 0.0
+
+    def _get_lead_approvals(self):
+        ModelApproval = self.env["model.approval"].sudo().with_context(active_test=False)
+        ir_model = self.env["ir.model"].sudo().search(
+            [("model", "=", "crm.commercial.lead")], limit=1
+        )
+        domain = [
+            "|", "|", "|",
+            ("model_id", "=", "crm.commercial.lead"),
+            ("model_id.model", "=", "crm.commercial.lead"),
+            ("model_id", "=", ir_model.id if ir_model else 0),
+            ("model_id.name", "=", "CRM Commercial Lead"),
+        ]
+        records = ModelApproval.search(domain)
+        if not records and ir_model:
+            records = ModelApproval.search([("model_id", "=", ir_model.id)])
+        approvals = records.mapped("approval_ids")
+        if not approvals:
+            all_configs = ModelApproval.search([])
+            for conf in all_configs:
+                if conf.model_id and (
+                    conf.model_id.model == "crm.commercial.lead"
+                    or conf.model_id.name == "CRM Commercial Lead"
+                ):
+                    approvals |= conf.approval_ids
+        return approvals
+
+    @api.depends("company_id", "warehouse_id")
+    @api.depends_context("company")
+    def _compute_is_approval(self):
+        for rec in self:
+            rec.is_approval = bool(rec._get_approval_company().dynamic_approval)
+
+    @api.depends("company_id", "warehouse_id")
+    @api.depends_context("company")
+    def _compute_suggested_ids(self):
+        approvals = self._get_lead_approvals()
+        for rec in self:
+            rec.suggested_ids = approvals if rec.is_approval else False
+
+    @api.depends("lead_value", "company_id", "warehouse_id")
+    def _compute_lead_approval_id(self):
+        for rec in self:
+            company = rec._get_approval_company()
+            if not company.dynamic_approval:
+                rec.lead_approval_id = False
+                continue
+            amount = rec._get_approval_amount()
+            approvals = rec.suggested_ids or self._get_lead_approvals()
+            levels = approvals.filtered(lambda a: (a.minimum_amount or 0.0) <= amount)
+            rec.lead_approval_id = (
+                levels.sorted("minimum_amount", reverse=True)[:1] or False
+            )
+
+    def _is_lead_approval_required(self):
+        self.ensure_one()
+        company = self._get_approval_company()
+        if not company.dynamic_approval:
+            return False
+        if (self.assigned_id and self.assigned_id.lead_auto_approval) or self.env.user.lead_auto_approval:
+            return False
+        amount = self._get_approval_amount()
+        approvals = self._get_lead_approvals()
+        matching_levels = approvals.filtered(
+            lambda a: (a.minimum_amount or 0.0) <= amount
+        )
+        return bool(matching_levels)
+
+    @api.depends("lead_approval_id", "is_approval", "assigned_id.lead_auto_approval", "lead_value")
+    def _compute_approval_required(self):
+        for rec in self:
+            rec.approval_required = rec._is_lead_approval_required()
+
+    @api.depends("user_ids", "group_ids", "state")
+    @api.depends_context("uid")
+    def _compute_is_approval_reject_button(self):
+        user = self.env.user
+        for rec in self:
+            allowed = False
+            if rec.state == "waiting":
+                if rec.user_ids and user in rec.user_ids:
+                    allowed = True
+                elif rec.group_ids and bool(set(rec.group_ids.ids) & set(user.groups_id.ids)):
+                    allowed = True
+            rec.is_approval_reject_button = allowed
+
+    @api.onchange("lead_approval_id")
+    def _onchange_lead_approval_id(self):
+        if self.lead_approval_id and (self.lead_approval_id.minimum_amount or 0.0) > self._get_approval_amount():
+            return {
+                "warning": {
+                    "title": _("Warning"),
+                    "message": _("Selected approval is not proper as per your lead value!"),
+                }
+            }
+
+    def _clear_approval_activities(self):
+        for rec in self:
+            try:
+                rec.activity_ids.filtered(
+                    lambda a: a.summary == LEAD_APPROVAL_SUMMARY
+                ).sudo().unlink()
+            except Exception:
+                pass
+
+    def _notify_approvers(self):
+        self.ensure_one()
+        self._clear_approval_activities()
+        users = self.user_ids
+        if not users and self.group_ids:
+            group_ids_set = set(self.group_ids.ids)
+            users = self.group_ids[0].users.filtered(
+                lambda u: u.active and bool(group_ids_set & set(u.groups_id.ids))
+            )
+        for user in users:
+            try:
+                self.activity_schedule(
+                    "mail.mail_activity_data_todo",
+                    user_id=user.id,
+                    summary=LEAD_APPROVAL_SUMMARY,
+                    note=_("Lead %s needs your approval (level %s).")
+                    % (self.lead_no or self.name, self.next_approval_level),
+                )
+            except Exception:
+                pass
+
+    def _notify_salesman(self, body):
+        self.ensure_one()
+        if self.assigned_id:
+            self.message_post(
+                body=body,
+                partner_ids=self.assigned_id.partner_id.ids,
+                subtype_xmlid="mail.mt_comment",
+            )
+
+    def action_submit_for_approval(self):
+        for rec in self:
+            if rec.state != "draft":
+                raise UserError(_("Only new leads can be sent for approval."))
+            if not rec._is_lead_approval_required():
+                raise UserError(_("This lead does not need approval."))
+            approval = rec.lead_approval_id
+            if not approval:
+                approvals = rec._get_lead_approvals()
+                amount = rec._get_approval_amount()
+                levels = approvals.filtered(
+                    lambda a: (a.minimum_amount or 0.0) <= amount
+                )
+                approval = levels.sorted("minimum_amount", reverse=True)[:1]
+            if not approval or not approval.approval_line_ids:
+                raise ValidationError(_("No approval level found!"))
+            rec.approved_line_ids.unlink()
+
+            approval_lines_vals = []
+            for line in approval.approval_line_ids.sorted("level"):
+                if line.group_approve == "user":
+                    if line.user_sequence_ids:
+                        for s_idx, s in enumerate(line.user_sequence_ids.sorted("sequence"), start=1):
+                            approval_lines_vals.append((0, 0, {
+                                "approval_level": line.level,
+                                "sequence": s_idx,
+                                "user_ids": [(6, 0, [s.user_id.id])],
+                                "group_ids": [(5, 0, 0)],
+                            }))
+                    elif line.user_ids:
+                        for seq_idx, u in enumerate(line.user_ids, start=1):
+                            approval_lines_vals.append((0, 0, {
+                                "approval_level": line.level,
+                                "sequence": seq_idx,
+                                "user_ids": [(6, 0, [u.id])],
+                                "group_ids": [(5, 0, 0)],
+                            }))
+                    else:
+                        approval_lines_vals.append((0, 0, {
+                            "approval_level": line.level,
+                            "sequence": 1,
+                            "user_ids": [(5, 0, 0)],
+                            "group_ids": [(5, 0, 0)],
+                        }))
+                elif line.group_approve == "group":
+                    approval_lines_vals.append((0, 0, {
+                        "approval_level": line.level,
+                        "sequence": 1,
+                        "user_ids": [(5, 0, 0)],
+                        "group_ids": [(6, 0, line.group_ids.ids)],
+                    }))
+                else:
+                    if line.user_sequence_ids:
+                        for s_idx, s in enumerate(line.user_sequence_ids.sorted("sequence"), start=1):
+                            approval_lines_vals.append((0, 0, {
+                                "approval_level": line.level,
+                                "sequence": s_idx,
+                                "user_ids": [(6, 0, [s.user_id.id])],
+                                "group_ids": [(5, 0, 0)],
+                            }))
+                    elif line.user_ids:
+                        for seq_idx, u in enumerate(line.user_ids, start=1):
+                            approval_lines_vals.append((0, 0, {
+                                "approval_level": line.level,
+                                "sequence": seq_idx,
+                                "user_ids": [(6, 0, [u.id])],
+                                "group_ids": [(5, 0, 0)],
+                            }))
+                    elif line.group_ids:
+                        approval_lines_vals.append((0, 0, {
+                            "approval_level": line.level,
+                            "sequence": 1,
+                            "user_ids": [(5, 0, 0)],
+                            "group_ids": [(6, 0, line.group_ids.ids)],
+                        }))
+                    else:
+                        approval_lines_vals.append((0, 0, {
+                            "approval_level": line.level,
+                            "sequence": 1,
+                            "user_ids": [(5, 0, 0)],
+                            "group_ids": [(5, 0, 0)],
+                        }))
+
+            rec.with_context(approval_flow=True).write({
+                "lead_approval_id": approval.id,
+                "approved_line_ids": approval_lines_vals,
+                "approved_user_ids": [(5, 0, 0)],
+                "is_rejected": False,
+            })
+            rec.message_post(body=_("Sent for Approval (%s).") % approval.display_name)
+            rec._goto_next_approval_level()
+        return True
+
+    def _goto_next_approval_level(self):
+        self.ensure_one()
+        rec = self.with_context(approval_flow=True)
+        pending = rec.approved_line_ids.filtered(lambda l: not l.state).sorted(
+            lambda l: (l.approval_level, l.sequence, l.id)
+        )
+        if not pending:
+            rec.write({
+                "state": "approved",
+                "user_ids": [(5, 0, 0)],
+                "group_ids": [(5, 0, 0)],
+                "current_waiting_approval_line_id": False,
+                "next_approval_level": False,
+            })
+            self._clear_approval_activities()
+            self._notify_salesman(
+                _("Lead %s has been fully approved.") % (self.lead_no or self.name)
+            )
+            return
+
+        active_line = pending[0]
+        rec.write({
+            "state": "waiting",
+            "current_waiting_approval_line_id": active_line.id,
+            "next_approval_level": str(active_line.approval_level),
+            "user_ids": [(6, 0, active_line.user_ids.ids)],
+            "group_ids": [(6, 0, active_line.group_ids.ids)],
+        })
+        self._notify_approvers()
+
+    def action_approval_approve(self):
+        for rec in self:
+            if rec.state != "waiting" or not rec.is_approval_reject_button:
+                raise UserError(_("You are not allowed to approve this lead."))
+
+            pending = rec.approved_line_ids.filtered(lambda l: not l.state).sorted(
+                lambda l: (l.approval_level, l.sequence, l.id)
+            )
+            if not pending:
+                rec._goto_next_approval_level()
+                continue
+
+            active_line = pending[0]
+            current_level = active_line.approval_level
+
+            current_user = self.env.user
+            user_group_ids = set(current_user.groups_id.ids)
+
+            allowed = False
+            if active_line.user_ids and current_user in active_line.user_ids:
+                allowed = True
+            elif active_line.group_ids and bool(set(active_line.group_ids.ids) & user_group_ids):
+                allowed = True
+
+            if not allowed:
+                raise UserError(
+                    _("You are not the designated approver for the current step (Level %s).")
+                    % current_level
+                )
+
+            active_line.write({
+                "state": True,
+                "approved_date": fields.Datetime.now(),
+                "approved_id": current_user.id,
+            })
+            rec.approved_user_ids = [(4, current_user.id)]
+            rec.message_post(
+                body=_("Level %s step approved by %s.") % (current_level, current_user.name)
+            )
+            rec._goto_next_approval_level()
+        return True
+
+    def action_approval_reject(self):
+        self.ensure_one()
+        if self.state != "waiting" or not self.is_approval_reject_button:
+            raise UserError(_("You are not allowed to reject this lead."))
+        return {
+            "name": _("Reject Lead"),
+            "type": "ir.actions.act_window",
+            "view_mode": "form",
+            "res_model": "crm.commercial.lead.reject",
+            "target": "new",
+            "context": {"default_lead_id": self.id},
+        }
+
+    def action_reset_approval(self):
+        for rec in self:
+            if rec.state != "rejected":
+                continue
+            rec.approved_line_ids.unlink()
+            rec.with_context(approval_flow=True).write({
+                "state": "draft",
+                "user_ids": [(5, 0, 0)],
+                "group_ids": [(5, 0, 0)],
+                "current_waiting_approval_line_id": False,
+                "next_approval_level": False,
+            })
+        return True
 
     @api.onchange("customer_type_id", "company_name")
     def _onchange_company_name_is_company(self):
@@ -622,15 +1341,140 @@ class CrmCommercialLead(models.Model):
             if partner_vals:
                 partner.write(partner_vals)
 
+    def _get_work_center(self, vals=None):
+        vals = vals or {}
+        if vals.get("work_center_id"):
+            return self.env["work.center.location"].browse(vals["work_center_id"])
+        city_id = vals.get("city_id") or (self and hasattr(self, "city_id") and self.city_id.id)
+        if city_id:
+            city_wc = self._get_city_work_center(self.env["res.city"].browse(city_id))
+            if city_wc:
+                return city_wc
+        if self and hasattr(self, "work_center_id") and self.work_center_id:
+            return self.work_center_id
+        partner_id = vals.get("partner_id") or (self and hasattr(self, "partner_id") and self.partner_id.id)
+        if partner_id:
+            partner = self.env["res.partner"].browse(partner_id)
+            if hasattr(partner, "customer_city_id") and partner.customer_city_id:
+                city_wc = self._get_city_work_center(partner.customer_city_id)
+                if city_wc:
+                    return city_wc
+        warehouse_id = vals.get("warehouse_id") or (self and hasattr(self, "warehouse_id") and self.warehouse_id.id)
+        if warehouse_id:
+            warehouse = self.env["stock.warehouse"].browse(warehouse_id)
+            if hasattr(warehouse, "work_center_id") and warehouse.work_center_id:
+                return warehouse.work_center_id
+            elif hasattr(warehouse, "work_center_ids") and warehouse.work_center_ids:
+                return warehouse.work_center_ids[0]
+            elif warehouse.name:
+                for w in self.env["work.center.location"].search([]):
+                    if w.name and w.name.lower() in warehouse.name.lower():
+                        return w
+        if hasattr(self.env.user, "default_work_center_id") and self.env.user.default_work_center_id:
+            return self.env.user.default_work_center_id[0]
+        return False
+
+    @api.model
+    def _generate_lead_sequence(self, vals):
+        now = datetime.now()
+        current_month = now.month
+        current_year = now.year
+        year_str = now.strftime("%y")
+        month_str = now.strftime("%m")
+
+        sequence = self.env['ir.sequence'].sudo().search([('code', '=', 'crm.commercial.lead')], limit=1)
+        if not sequence:
+            raise ValidationError(_("Sequence 'crm.commercial.lead' not found!"))
+
+        step = getattr(sequence, 'number_increment', 1) or 1
+        prefix = "LEAD-"
+        loc = ""
+        number = 1
+
+        location_id = False
+        if vals.get('work_center_id'):
+            location_id = self.env['work.center.location'].browse(vals['work_center_id'])
+        elif self and hasattr(self, 'work_center_id') and self.work_center_id:
+            location_id = self.work_center_id
+        else:
+            location_id = self._get_work_center(vals)
+
+        if location_id and not vals.get('work_center_id'):
+            vals['work_center_id'] = location_id.id
+
+        if location_id:
+            loc = location_id.code or (location_id.name[:3].upper() if location_id.name else "")
+
+        date_range = False
+        if sequence.use_date_range and getattr(sequence, 'use_location_wise', False):
+            if not location_id:
+                raise ValidationError(_("Work Center is required to generate the sequence number. Please select a Work Center or Warehouse."))
+            domain = [
+                ('sequence_id', '=', sequence.id),
+                ('date_from', '<=', now.date()),
+                ('date_to', '>=', now.date()),
+                ('work_center_id', '=', location_id.id)
+            ]
+            date_range = self.env['ir.sequence.date_range'].sudo().search(domain, limit=1)
+            if not date_range:
+                for dr in self.env['ir.sequence.date_range'].sudo().search([
+                    ('sequence_id', '=', sequence.id),
+                    ('work_center_id', '=', location_id.id)
+                ]):
+                    if dr.date_from and dr.date_to and dr.date_from.year == current_year and dr.date_from.month == current_month:
+                        date_range = dr
+                        break
+            if not date_range:
+                raise ValidationError(
+                    _("No sequence date range configured for Work Center '%s' in sequence '%s'. "
+                      "Please go to Settings > Sequences and add a line for '%s' with its Prefix (e.g. %s).")
+                    % (location_id.name, sequence.name, location_id.name, (location_id.name[:3].upper() if location_id.name else "JED"))
+                )
+            loc = date_range.location_code or loc
+            number = date_range.number_next_actual
+            date_range.sudo().write({'number_next_actual': number + step})
+
+        elif sequence.use_date_range:
+            domain = [
+                ('sequence_id', '=', sequence.id),
+                ('date_from', '<=', now.date()),
+                ('date_to', '>=', now.date())
+            ]
+            date_range = self.env['ir.sequence.date_range'].sudo().search(domain, limit=1)
+            if not date_range:
+                for dr in self.env['ir.sequence.date_range'].sudo().search([('sequence_id', '=', sequence.id)]):
+                    if dr.date_from and dr.date_to and dr.date_from.year == current_year and dr.date_from.month == current_month:
+                        date_range = dr
+                        break
+            if date_range:
+                loc = date_range.location_code or loc
+                number = date_range.number_next_actual
+                date_range.sudo().write({'number_next_actual': number + step})
+
+        else:
+            number = sequence.number_next_actual
+            sequence.sudo().write({'number_next_actual': number + step})
+
+        if loc and loc.startswith(prefix):
+            loc = loc[len(prefix):]
+
+        seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+
+        while self.sudo().search([('lead_no', '=', seq)], limit=1):
+            number += step
+            if date_range:
+                date_range.sudo().write({'number_next_actual': number + step})
+            else:
+                sequence.sudo().write({'number_next_actual': number + step})
+            seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+
+        return seq
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
             if vals.get("lead_no", _("New")) == _("New"):
-                vals["lead_no"] = (
-                        self.env["ir.sequence"].next_by_code(
-                            "crm.commercial.lead"
-                        ) or _("New")
-                )
+                vals["lead_no"] = self._generate_lead_sequence(vals)
 
         records = super(CrmCommercialLead, self).create(vals_list)
 
@@ -658,6 +1502,7 @@ class CrmCommercialLead(models.Model):
                     "partner_type_hhs": "customer",
                     "sub_partner_type": "crm_lead",
                     "country_id": rec.country_id.id or False,
+                    "user_id": rec.assigned_id.id if rec.assigned_id else self.env.user.id,
                 })
 
                 rec.existing_partner_id = partner
@@ -665,8 +1510,15 @@ class CrmCommercialLead(models.Model):
             # Update company details for an existing or newly created partner.
             rec._update_partner_company_details()
 
-            if rec.assigned_id and rec.assigned_id.lead_auto_approval:
+            if (rec.assigned_id and rec.assigned_id.lead_auto_approval) or self.env.user.lead_auto_approval:
                 rec.state = "approved"
+            elif (
+                rec.state == "draft"
+                and rec._is_lead_approval_required()
+                and not self.env.context.get("skip_auto_submit")
+                and not self.env.context.get("approval_flow")
+            ):
+                rec.with_context(approval_flow=True).action_submit_for_approval()
 
         return records
 
@@ -737,30 +1589,18 @@ class CrmCommercialLead(models.Model):
                         _("Phone number must contain exactly 10 digits.")
                     )
 
-    @api.onchange("phone", "email")
-    def _onchange_phone_email_check_partner(self):
-        if self.phone or self.email:
-            domain = []
-            if self.phone:
-                domain.append(("phone", "=", self.phone))
-            if self.email:
-                domain.append(("email", "=", self.email))
-            partner = (
-                self.env["res.partner"].search(["|"] + domain, limit=1)
-                if len(domain) > 1
-                else self.env["res.partner"].search(domain, limit=1)
-            )
-            if partner:
-                self.existing_partner_id = partner.id
-                return {
-                    "warning": {
-                        "title": _("Existing Customer Found"),
-                        "message": _(
-                            "Matching customer record found: %s (Phone: %s, Email: %s). Record linked to existing customer."
-                        )
-                                   % (partner.name, partner.phone or "", partner.email or ""),
-                    }
-                }
+    @api.constrains("partner_id", "existing_partner_id", "phone", "phone_number")
+    def _check_blocked_customer(self):
+        for rec in self:
+            rec._validate_not_blocked_customer(rec.partner_id)
+            if rec.existing_partner_id and rec.existing_partner_id != rec.partner_id:
+                rec._validate_not_blocked_customer(rec.existing_partner_id)
+            for num in (rec.phone, rec.phone_number):
+                if num:
+                    blocked_partner = rec._find_blocked_customer_by_phone(num)
+                    if blocked_partner:
+                        rec._validate_not_blocked_customer(blocked_partner)
+
 
     def action_approve(self):
         self.write({"state": "approved"})
@@ -770,6 +1610,15 @@ class CrmCommercialLead(models.Model):
 
     def action_convert_to_quotation(self):
         self.ensure_one()
+        existing_confirmed = self.env["crm.commercial.quotation"].sudo().search([
+            ("lead_id", "=", self.id),
+            ("state", "in", ["confirmed", "partially_delivered", "delivered"]),
+        ], limit=1)
+        if existing_confirmed:
+            raise UserError(
+                _("Lead %s already has a confirmed quotation (%s). You cannot create another quotation record for this lead.")
+                % (self.lead_no or self.name, existing_confirmed.name)
+            )
         partner = self.existing_partner_id
         # if not partner:
         #     partner = self.env["res.partner"].create(
@@ -819,7 +1668,7 @@ class CrmCommercialLead(models.Model):
             else:
                 partner = Partner.create(
                     {
-                        "name": self.partner_id or self.custom_partner,
+                        "name": self.partner_id.name if self.partner_id else (self.custom_partner or self.name),
                         "email": self.email,
                         "mobile": self.phone,
                         "street": self.street,
@@ -828,6 +1677,9 @@ class CrmCommercialLead(models.Model):
                         "state_id": self.state_id.id if self.state_id else False,
                         "zip": self.zip,
                         "country_id": self.country_id.id if self.country_id else False,
+                        "partner_type_hhs": "customer",
+                        "sub_partner_type": "crm_lead",
+                        "user_id": self.assigned_id.id if self.assigned_id else self.env.user.id,
                     }
                 )
 
@@ -859,13 +1711,19 @@ class CrmCommercialLead(models.Model):
                     "country_id": self.country_id.id if self.country_id else False,
                     "zip": self.zip,
                     "warehouse_id": self.warehouse_id.id,
+                    "work_center_id": (
+                        self._get_city_work_center(self.city_id).id
+                        if self._get_city_work_center(self.city_id)
+                        else (self.work_center_id.id if self.work_center_id else False)
+                    ),
                     "assigned_id": self.assigned_id.id,
+                    "expected_confirmation_date": self.expected_confirmation_date,
                     # "capacity": self.capacity if self.capacity else False,
-                    "product_category_ids": self.product_category_ids if self.product_category_ids else False,
+                    "category_id": self.product_group_id.id if self.product_group_id else False,
+                    "product_category_ids": [(6, 0, self.product_category_ids.ids)] if self.product_category_ids else False,
                     "project_category_id": self.project_category_id.id if self.project_category_id else False,
                     "company_name": self.company_name if self.company_name else False,
                     "phone_number": self.phone_number if self.phone_number else False,
-                    "expected_confirmation_date": self.expected_confirmation_date,
                     # "project_category_id": (
                     #     self.project_category_id.id
                     #     if self.project_category_id
@@ -876,6 +1734,13 @@ class CrmCommercialLead(models.Model):
                 }
             )
         )
+        # project_category_id = self.env["crm.commercial.lead"].search(
+        #     [("product_category_id", "=", self.project_category_id.id)],
+        #     limit=1,
+        # )
+        # project_category_id.update({"product_category_id":project_category_id})
+        # print("==============================", self.product_category_id)
+        # print("==============================", self.project_category_id)
         quotation_type_id = self.env['crm.commercial.quotation.type'].search([('code', '=', '01')], limit=1)
         quotation.update({"quotation_type_id": quotation_type_id, })
         self.state = "converted"

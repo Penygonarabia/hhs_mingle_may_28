@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_users_form_salesman_type" model="ir.ui.view">
+        <field name="name">res.users.salesman.type</field>
+        <field name="model">res.users</field>
+        <field name="inherit_id" ref="salesman_res_partner.salesman_res_users_inherit_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='is_salesman']" position="after">
+                <field name="salesman_type_id" invisible="not is_salesman" options="{'no_create': True, 'no_create_edit': True}"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

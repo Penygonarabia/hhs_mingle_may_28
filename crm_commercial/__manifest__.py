@@ -27,6 +27,7 @@
         "stock",
         "bi_all_in_one_dynamic_approval",
         "report_xlsx",
+        "base_address_extended",
         "hhs_loyalty_management",
         "machine_repair_management",
     ],

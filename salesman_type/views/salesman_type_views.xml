@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_salesman_type_tree" model="ir.ui.view">
+            <field name="name">salesman.type.tree</field>
+            <field name="model">salesman.type</field>
+            <field name="arch" type="xml">
+                <tree string="Salesman Types">
+                    <field name="reference"/>
+                    <field name="name1"/>
+                    <field name="name2"/>
+                </tree>
+            </field>
+        </record>
+
+        <record id="view_salesman_type_form" model="ir.ui.view">
+            <field name="name">salesman.type.form</field>
+            <field name="model">salesman.type</field>
+            <field name="arch" type="xml">
+                <form string="Salesman Type">
+                    <sheet>
+                        <group>
+                            <field name="reference"/>
+                            <field name="name1"/>
+                            <field name="name2"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_salesman_type" model="ir.actions.act_window">
+            <field name="name">Salesman Types</field>
+            <field name="res_model">salesman.type</field>
+            <field name="view_mode">tree,form</field>
+        </record>
+
+        <!-- Menu items -->
+        <menuitem id="menu_salesman_type_root" name="Salesman Types" parent="base.menu_users" sequence="90" action="action_salesman_type"/>
+    </data>
+</odoo>

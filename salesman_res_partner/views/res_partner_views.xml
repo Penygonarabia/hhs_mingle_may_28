@@ -7,8 +7,14 @@
 		<field name = "model">res.partner</field>
 		<field name = "inherit_id" ref = "base.view_partner_form"/>
 		<field name = "arch" type = "xml">
+			<xpath expr="//group[@name='sale']/field[@name='user_id']" position="replace">
+			</xpath>
 			<xpath expr = "//field[@name = 'category_id']" position = "after">
-				<field name  = "is_salesman" />
+				<field name  = "is_salesman"  invisible = "1"/>
+				<field name="user_id"
+           			widget="many2one_avatar_user"
+           			domain="[('share', '=', False),('is_salesman','=', True)]"/>
+				
 			</xpath>
 		
 		</field>

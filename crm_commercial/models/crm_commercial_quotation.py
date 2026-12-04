@@ -194,15 +194,7 @@ class CrmCommercialQuotation(models.Model):
         for rec in self:
             rec.allow_cost_rights = allowed
 
-    crm_product_category_ids = fields.Many2many(
-        # added by vengatesh sep 21
-        "product.category",
-        "crm_commercial_quotation_product_category_rel",
-        "quotation_id",
-        "category_id",
-        string="CRM Product Category",
-        compute="_compute_crm_product_category_ids",
-    )
+
 
     category_id = fields.Many2one(
         "product.category",
@@ -1058,6 +1050,15 @@ class CrmCommercialQuotation(models.Model):
         string="Product Group",
         index=True,
         help="Select product category to auto-populate Payment Terms, Warranty Terms and Salient Features tabs.",
+    )
+    crm_product_category_ids = fields.Many2many(
+        # added by vengatesh sep 21
+        "product.category",
+        "crm_commercial_quotation_product_category_rel",
+        "quotation_id",
+        "category_id",
+        string="CRM Product Category",
+        compute="_compute_crm_product_category_ids",
     )
     # products_category_ids = fields.Many2many(
     #     "product.category",

@@ -1,0 +1,20 @@
+{
+    'name': 'Salesman Type',
+    'version': '17.0.1.0.0',
+    'summary': 'Manage Cloud Salesman Types',
+    'description': 'A module to manage salesman types with Reference, Name1, and Name2 fields.',
+    'category': 'Sales',
+    'author': 'Ramesh Manivannan',
+    'depends': ['base', 'salesman_res_partner'],
+    'data': [
+        'security/ir.model.access.csv',
+        'data/salesman_type_data.xml',
+        'views/salesman_type_views.xml',
+        'views/res_partner_views.xml',
+        'views/res_users_views.xml',
+    ],
+    'license': 'LGPL-3',
+    'installable': True,
+    'auto_install': False,
+    'application': False,
+}

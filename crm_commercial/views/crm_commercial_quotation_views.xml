@@ -13,6 +13,8 @@
                 <field name="date"/>
                 <field name="revision_number"/>
                 <field name="partner_id"/>
+<!--                <field name="category_id" string="Product Category" optional="show"/>-->
+<!--                <field name="product_category_ids" string="Product Groups" widget="many2many_tags" optional="show"/>-->
                 <field name="total_amount" sum="Total Amount"/>
                 <field name="delivered_value"/>
                 <field name="state" widget="badge" decoration-info="state == 'draft'"
@@ -20,6 +22,7 @@
                        decoration-success="state in ('confirmed', 'delivered')"
                        decoration-danger="state in ('rejected', 'cancelled', 'expired')"/>
                 <field name="warehouse_id" optional="hide"/>
+                <field name="work_center_id" optional="show"/>
                 <field name="net_price" sum="Total Net Price" optional="hide"/>
 
             </tree>
@@ -126,6 +129,9 @@
                                    domain="[('id', 'in', warehouse_ids)]"
                                    readonly="is_warehouse_readonly"
                                    options="{'no_open': True, 'no_create': True}"/>
+                            <field name="work_center_id"
+                                   readonly="is_warehouse_readonly"
+                                   options="{'no_open': True, 'no_create': True}" invisible="1"/>
                             <field name="warehouse_ids" widget="many2many_tags" invisible="1"
                                    readonly="is_warehouse_readonly"/>
                             <field name="quotation_type_id" options="{'no_create':True,'no_edit':True,'no_open':True}"
@@ -134,8 +140,13 @@
                             <field name="lead_no" invisible="1" readonly="is_warehouse_readonly"/>
                             <field name="lead_id" invisible="quotation_type_code == '02'"
                                    readonly="is_warehouse_readonly"
+                                   domain="[('is_confirmed', '=', False)]"
+                                   context="{'filter_confirmed_leads': True}"
                                    options="{'no_create':True,'no_edit':True,'no_open':True}"/>
+                            <field name="restrict_customer_salesman_id" invisible="1"/>
                             <field name="partner_id" invisible="0" readonly="is_warehouse_readonly"
+                                   domain="[('partner_type_hhs', 'in', ['customer', 'both']), ('sub_partner_type', 'in', ['crm_lead', 'project']), ('user_id', '=', restrict_customer_salesman_id)] if restrict_customer_salesman_id else [('partner_type_hhs', 'in', ['customer', 'both']), ('sub_partner_type', 'in', ['crm_lead', 'project'])]"
+                                   context="{'default_partner_type_hhs': 'customer', 'default_sub_partner_type': 'project'}"
                                    options="{'no_create':True,'no_edit':True,'no_open':True}"/>
                             <field name="company_name" readonly="is_warehouse_readonly"
                                    options="{'no_create':True,'no_edit':True,'no_open':True}"/>
@@ -151,53 +162,55 @@
                                    options="{'no_create':True,'no_edit':True,'no_open':True}"
                                    readonly="is_warehouse_readonly"/>
                             <field name="category_id" invisible="not show_product_category"
-                                   domain="[('parent_id', '=', False)]"
+                                   domain="[('id', 'in', crm_product_category_ids)]"
                                    readonly="is_warehouse_readonly"/>
                             <field name="crm_product_category_ids" invisible="1" widget="many2many_tags"
                                    readonly="is_warehouse_readonly"/>
+                            <field name="allowed_product_category_ids" invisible="1"/>
                             <field name="product_category_ids"
-                                   domain="[('id','child_of',category_id),('use_for_crm_commercial', '=', True), ('exclude_category', '=', False)
-                                   ,('id', '!=', category_id)]" readonly="is_warehouse_readonly" widget="many2many_tags"
+                                   domain="[('id', 'in', allowed_product_category_ids)]"
+                                   readonly="is_warehouse_readonly" widget="many2many_tags"
                                    options="{'no_create':True,'no_edit':True,'no_open':True}"/>
                             <!--                            <field name="products_category_ids" domain="[('id','child_of',category_id),('use_for_crm_commercial', '=', True), ('exclude_category', '=', False)-->
                             <!--                                   ,('id', '!=', category_id)]" widget="many2many_tags"/>-->
-                            <label for="street" string="Address"/>
-                            <div class="o_address_format">
-                                <field name="street" placeholder="Street..." class="o_address_street"
-                                       readonly="is_warehouse_readonly"/>
-                                <field name="street2" placeholder="Street 2..." class="o_address_street"
-                                       readonly="is_warehouse_readonly"/>
-                                <field name="city_id" placeholder="City" class="o_address_city"
-                                       domain="[('country_id', '=', country_id)]" readonly="is_warehouse_readonly"
-                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"/>
-                                <field name="state_id" class="o_address_state" placeholder="State"
-                                       readonly="is_warehouse_readonly"
-                                       options="{&quot;no_open&quot;: True}"
-                                       domain="[('country_id', '=', country_id)]"/>
-                                <field name="district" placeholder="District..."
-                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"
-                                       readonly="is_warehouse_readonly"/>
-                                <field name="region_id" placeholder="Region..."
-                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"
-                                       readonly="is_warehouse_readonly"/>
-                                <field name="zip" placeholder="ZIP" class="o_address_zip"
-                                       readonly="is_warehouse_readonly"/>
-                                <field name="country_id" placeholder="Country" class="o_address_country"
-                                       options="{&quot;no_open&quot;: True, &quot;no_create&quot;: True}"
-                                       readonly="is_warehouse_readonly"/>
-                            </div>
+                            <!--                            <label for="street" string="Address"/>-->
+                            <!--                            <div class="o_address_format">-->
+                            <!--                                <field name="street" placeholder="Street..." class="o_address_street"-->
+                            <!--                                       readonly="is_warehouse_readonly"/>-->
+                            <!--                                <field name="street2" placeholder="Street 2..." class="o_address_street"-->
+                            <!--                                       readonly="is_warehouse_readonly"/>-->
+                            <!--                                <field name="city_id" placeholder="City" class="o_address_city"-->
+                            <!--                                       domain="[('country_id', '=', country_id)]" readonly="is_warehouse_readonly"-->
+                            <!--                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"/>-->
+                            <!--                                <field name="state_id" class="o_address_state" placeholder="State"-->
+                            <!--                                       readonly="is_warehouse_readonly"-->
+                            <!--                                       options="{&quot;no_open&quot;: True}"-->
+                            <!--                                       domain="[('country_id', '=', country_id)]"/>-->
+                            <!--                                <field name="district" placeholder="District..."-->
+                            <!--                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"-->
+                            <!--                                       readonly="is_warehouse_readonly"/>-->
+                            <!--                                <field name="region_id" placeholder="Region..."-->
+                            <!--                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"-->
+                            <!--                                       readonly="is_warehouse_readonly"/>-->
+                            <!--                                <field name="zip" placeholder="ZIP" class="o_address_zip"-->
+                            <!--                                       readonly="is_warehouse_readonly"/>-->
+                            <!--                                <field name="country_id" placeholder="Country" class="o_address_country"-->
+                            <!--                                       options="{&quot;no_open&quot;: True, &quot;no_create&quot;: True}"-->
+                            <!--                                       readonly="is_warehouse_readonly"/>-->
+                            <!--                            </div>-->
                         </group>
                         <group>
                             <field name="date" readonly="is_warehouse_readonly"/>
-                            <field name="expiry_date" readonly="state in ('confirmed', 'closed')"/>
+                            <field name="approved_date" invisible="1"/>
                             <field name="expected_confirmation_date" readonly="is_warehouse_readonly"/>
+                            <field name="expiry_date" readonly="state in ('confirmed', 'closed')"/>
                             <field name="project_expected_closure_date" readonly="is_warehouse_readonly"/>
                             <field name="developer" readonly="is_warehouse_readonly"/>
-                            <field name="possibility_percent" readonly="is_warehouse_readonly"/>
                             <field name="project_status_id" readonly="is_warehouse_readonly"
                                    options="{'no_create':True,'no_edit':True,'no_open':True}"/>
                             <field name="project_detail_status_id" readonly="is_warehouse_readonly"
                                    options="{'no_create':True,'no_edit':True,'no_open':True}"/>
+                            <field name="possibility_percent" readonly="is_warehouse_readonly"/>
                             <field name="consultant_id" options="{'no_create':True,'no_edit':True,'no_open':True}"
                                    readonly="is_warehouse_readonly"/>
                             <field name="tag_ids" widget="many2many_tags" readonly="is_warehouse_readonly"/>
@@ -205,6 +218,38 @@
                             <field name="show_vat_row_wise" readonly="is_warehouse_readonly"/>
                             <field name="show_product_category" invisible="1"/>
                             <field name="allow_cost_rights" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Project Location">
+                        <group>
+                            <field name="street" string="Street"
+                                   readonly="is_warehouse_readonly"/>
+                            <field name="street2" string="Street 2"
+                                   readonly="is_warehouse_readonly"
+                                   required="1"/>
+                            <field name="city_id" string="City"
+                                   domain="[('country_id', '=', country_id)]"
+                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                                   readonly="is_warehouse_readonly"/>
+                            <field name="district" string="District"
+                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                                   readonly="is_warehouse_readonly"/>
+                            <field name="city" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="state_id" string="State"
+                                   domain="[('country_id', '=', country_id)]"
+                                   options="{'no_open': True}"
+                                   readonly="is_warehouse_readonly"/>
+                            <field name="region_id" string="Region"
+                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                                   readonly="is_warehouse_readonly"/>
+                            <field name="zip" string="Zip"
+                                   readonly="is_warehouse_readonly"
+                                   required="1"/>
+                            <field name="country_id" string="Country"
+                                   options="{'no_open': True, 'no_create': True}"
+                                   readonly="is_warehouse_readonly"/>
                         </group>
                     </group>
 
@@ -298,7 +343,8 @@
                                     <field name="product_category_id"
                                            string="Product Group"
                                            readonly="is_warehouse_readonly"
-                                           domain="[('id', 'in', header_products_category_ids),
+                                           options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                                           domain="[('id', 'in', parent.product_category_ids),
                 ('use_for_crm_commercial', '=', True),
                 ('exclude_category', '=', False)]"/>
                                     <!--                                    <field name="product_category_id" string="Product Group"-->
@@ -321,8 +367,8 @@
                                     <field name="sale_price" string="Sale Price" readonly="is_sales_price_readonly"/>
                                     <field name="discount_percent" string="Discount %"
                                            readonly="is_default_discount_readonly"/>
-                                    <field name="dsi_amount" string="DSI Amount" optional="hide" readonly="1"
-                                           column_invisible="not parent.allow_cost_rights"/>
+                                    <field name="dsi_amount" string="DSI Amount" readonly="1"
+                                           column_invisible="not parent.allow_cost_rights" invisible="1"/>
                                     <field name="dsi" string="DSI" readonly="1"
                                            column_invisible="not parent.allow_cost_rights"/>
                                     <field name="smc" string="SMC" readonly="1"
@@ -344,7 +390,8 @@
                                 <group>
                                     <field name="supplier_support_recording" readonly="state == 'closed'"/>
                                     <field name="dsi_type" readonly="state == 'closed'"/>
-                                    <field name="dsi_percent" readonly="state == 'closed' or dsi_type in ('zero', 'original')"/>
+                                    <field name="dsi_percent"
+                                           readonly="state == 'closed' or dsi_type in ('zero', 'original')"/>
                                 </group>
                                 <group>
                                     <field name="salesman_commission_percent" readonly="state == 'closed'"/>

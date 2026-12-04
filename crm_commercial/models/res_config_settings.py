@@ -33,6 +33,12 @@ class ResConfigSettings(models.TransientModel):
         default=2,
         help="Number of weeks before order expiry date to alert the salesman.",
     )
+    crm_commercial_quotation_expiry_days = fields.Integer(
+        string="Number of Days Expiry After Quotation Approval",
+        default=0,
+        help="Number of days to add to quotation approval date to set expiry date.",
+        config_parameter="crm_commercial.quotation_expiry_days",
+    )
 
     show_crm_commerical_product_category = fields.Selection(
         [
@@ -60,6 +66,22 @@ class ResConfigSettings(models.TransientModel):
         config_parameter="crm_commercial.crm_product_category_id",
     )
 
+    restrict_customer_by_salesman = fields.Boolean(
+        string="Restrict the Customer List by Salesman",
+        config_parameter="crm_commercial.restrict_customer_by_salesman",
+        default=False,
+        help="If enabled, display only the customers assigned to the respective salesman in Lead, Quotation, Sale Order, Project Lead Report, and Confirmed Report.",
+    )
+
+    @api.model
+    def _is_customer_restricted_by_salesman(self):
+        val = (
+            self.env["ir.config_parameter"]
+            .sudo()
+            .get_param("crm_commercial.restrict_customer_by_salesman", "False")
+        )
+        return str(val).lower() in ("true", "1", "yes")
+
     @api.model
     def get_values(self):
         res = super(ResConfigSettings, self).get_values()
@@ -83,6 +105,9 @@ class ResConfigSettings(models.TransientModel):
             ),
             crm_commercial_order_expiry_alert_weeks=int(
                 ICP.get_param("crm_commercial.order_expiry_alert_weeks", default="2")
+            ),
+            crm_commercial_quotation_expiry_days=int(
+                ICP.get_param("crm_commercial.quotation_expiry_days", default="0")
             ),
             show_crm_commerical_product_category=ICP.get_param(
                 "crm_commercial.show_crm_commerical_product_category"
@@ -117,6 +142,10 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param(
             "crm_commercial.order_expiry_alert_weeks",
             str(self.crm_commercial_order_expiry_alert_weeks or 2),
+        )
+        ICP.set_param(
+            "crm_commercial.quotation_expiry_days",
+            str(self.crm_commercial_quotation_expiry_days or 0),
         )
         ICP.set_param(
             "crm_commercial.show_crm_commerical_product_category",

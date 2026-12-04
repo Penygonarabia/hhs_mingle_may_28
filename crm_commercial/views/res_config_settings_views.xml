@@ -46,6 +46,14 @@
                         <field name="crm_product_category_id" options="{'no_create': True}"/>
                     </setting>
 
+                    <h2 class="mt-5">Customer Visibility</h2>
+                    <div class="text-muted">
+                        Configure customer list visibility restrictions for CRM Commercial documents and reports.
+                    </div>
+                    <setting string="Restrict the Customer List by Salesman">
+                        <field name="restrict_customer_by_salesman"/>
+                    </setting>
+
                     <h2 class="mt-5">Pipeline &amp; Expiry Automated Alerts</h2>
                     <div class="text-muted">Configure inactivity thresholds for salesman pipeline reminders, user lockouts, and order expiry notifications.</div>
 
@@ -69,6 +77,13 @@
                                 <label for="crm_commercial_order_expiry_alert_weeks" string="Customer Order Expiry Horizon X (Weeks)"/>
                                 <div class="text-muted">Alert salesman of customer orders expiring within this many weeks.</div>
                                 <field name="crm_commercial_order_expiry_alert_weeks" style="width: 100px;"/>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-6 o_setting_box mt-3">
+                            <div class="o_setting_right_pane">
+                                <label for="crm_commercial_quotation_expiry_days" string="Number of Days Expiry After Quotation Approval"/>
+                                <div class="text-muted">Set quotation expiry date as approval date plus this many days.</div>
+                                <field name="crm_commercial_quotation_expiry_days" style="width: 100px;"/>
                             </div>
                         </div>
                     </div>

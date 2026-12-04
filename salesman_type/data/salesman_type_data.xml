@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="salesman_type_dealers" model="salesman.type">
+            <field name="reference">D</field>
+            <field name="name1">Dealers</field>
+            <field name="name2">Dealers</field>
+        </record>
+        <record id="salesman_type_projects" model="salesman.type">
+            <field name="reference">P</field>
+            <field name="name1">Projects</field>
+            <field name="name2">Projects</field>
+        </record>
+        <record id="salesman_type_others" model="salesman.type">
+            <field name="reference">O</field>
+            <field name="name1">Others</field>
+            <field name="name2">Others</field>
+        </record>
+        <record id="salesman_type_warehouse" model="salesman.type">
+            <field name="reference">V</field>
+            <field name="name1">Warehouse</field>
+            <field name="name2">Warehouse</field>
+        </record>
+    </data>
+</odoo>

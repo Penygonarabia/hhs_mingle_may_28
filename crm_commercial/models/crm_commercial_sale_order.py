@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
+from datetime import datetime
 from odoo import fields, models, api, _
+from odoo.osv import expression
 from odoo.exceptions import ValidationError
 
 
@@ -21,25 +23,204 @@ class CrmCommercialSaleOrder(models.Model):
     quotation_no = fields.Char(string='Quotation No', readonly=True)
     quotation_type_id = fields.Many2one('crm.commercial.quotation.type', string='Quotation Type', readonly=True)
 
-    partner_id = fields.Many2one('res.partner', string='Customer', required=True, index=True, readonly=True)
+    @api.model
+    def _get_partner_domain(self):
+        if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
+            return [("user_id", "=", self.env.user.id)]
+        return []
+
+    partner_id = fields.Many2one(
+        'res.partner',
+        string='Customer',
+        required=True,
+        index=True,
+        readonly=True,
+        domain=lambda self: self._get_partner_domain(),
+    )
     to_name = fields.Char(string='To', readonly=True)
     email = fields.Char(string='Email', readonly=True)
     phone = fields.Char(string='Phone', readonly=True)
+
+    # 20261121 Gokul Region
+    def _auto_init(self):
+        # Drop legacy FK constraints if region_id was previously pointing to res_country_state
+        # and convert column district to integer if it was character varying
+        try:
+            self.env.cr.execute(r"""
+                DO $$
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM pg_constraint
+                        WHERE conname = 'crm_commercial_sale_order_region_id_fkey'
+                    ) THEN
+                        ALTER TABLE crm_commercial_sale_order DROP CONSTRAINT crm_commercial_sale_order_region_id_fkey;
+                    END IF;
+                    IF EXISTS (
+                        SELECT 1 FROM pg_constraint
+                        WHERE conname = 'crm_commercial_sale_order_line_region_id_fkey'
+                    ) THEN
+                        ALTER TABLE crm_commercial_sale_order_line DROP CONSTRAINT crm_commercial_sale_order_line_region_id_fkey;
+                    END IF;
+                    IF EXISTS (
+                        SELECT 1 FROM pg_constraint
+                        WHERE conname = 'crm_commercial_delivery_schedule_region_id_fkey'
+                    ) THEN
+                        ALTER TABLE crm_commercial_delivery_schedule DROP CONSTRAINT crm_commercial_delivery_schedule_region_id_fkey;
+                    END IF;
+
+                    -- Convert column district in crm_commercial_sale_order to integer if it was character varying
+                    IF EXISTS (
+                        SELECT 1 FROM information_schema.columns
+                        WHERE table_name = 'crm_commercial_sale_order'
+                          AND column_name = 'district'
+                          AND data_type = 'character varying'
+                    ) THEN
+                        ALTER TABLE crm_commercial_sale_order
+                        ALTER COLUMN district TYPE integer
+                        USING (
+                            CASE
+                                WHEN district ~ '^[0-9]+$' THEN district::integer
+                                WHEN district ~ '[0-9]+' THEN (regexp_replace(district, '[^0-9]', '', 'g'))::integer
+                                ELSE NULL
+                            END
+                        );
+                    END IF;
+                END $$;
+            """)
+        except Exception:
+            pass
+
+        res = super(CrmCommercialSaleOrder, self)._auto_init()
+
+        try:
+            self.env.cr.execute(r"""
+                DO $$
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM information_schema.tables
+                        WHERE table_name = 'res_state_district'
+                    ) THEN
+                        -- Clean up any district values that do not exist in res_state_district
+                        UPDATE crm_commercial_sale_order
+                        SET district = NULL
+                        WHERE district IS NOT NULL AND district NOT IN (SELECT id FROM res_state_district);
+
+                        -- Backfill district from quotation if NULL
+                        UPDATE crm_commercial_sale_order so
+                        SET district = q.district
+                        FROM crm_commercial_quotation q
+                        WHERE so.quotation_id = q.id
+                          AND q.district IS NOT NULL
+                          AND so.district IS NULL
+                          AND q.district IN (SELECT id FROM res_state_district);
+                    END IF;
+
+                    IF EXISTS (
+                        SELECT 1 FROM information_schema.tables
+                        WHERE table_name = 'res_region'
+                    ) THEN
+                        -- Clean up any region_id values that do not exist in res_region
+                        UPDATE crm_commercial_sale_order
+                        SET region_id = NULL
+                        WHERE region_id IS NOT NULL AND region_id NOT IN (SELECT id FROM res_region);
+
+                        -- Backfill region_id from quotation if available
+                        UPDATE crm_commercial_sale_order so
+                        SET region_id = q.region_id
+                        FROM crm_commercial_quotation q
+                        WHERE so.quotation_id = q.id
+                          AND q.region_id IS NOT NULL
+                          AND q.region_id IN (SELECT id FROM res_region)
+                          AND so.region_id IS NULL;
+                    END IF;
+                END $$;
+            """)
+        except Exception:
+            pass
+        return res
+
+    # 20261121 Gokul Region
+    @api.model
+    def _get_user_region_city_domain(self):
+        if self.env.su or self.env.context.get("ignore_region_filter"):
+            return []
+        user = self.env.user
+        dom = []
+        if user.crm_commercial_region_id:
+            dom.append(("region_id", "=", user.crm_commercial_region_id.id))
+        if user.crm_commercial_city_id:
+            dom.append(("city_id", "=", user.crm_commercial_city_id.id))
+        return dom
+
+    @api.model
+    def _search(self, domain, offset=0, limit=None, order=None):
+        region_city_dom = self._get_user_region_city_domain()
+        if region_city_dom:
+            is_id_search = any(
+                isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
+                for term in domain
+            )
+            if not is_id_search:
+                domain = expression.AND([region_city_dom, list(domain)])
+        return super()._search(domain, offset=offset, limit=limit, order=order)
+
+    # 20261121 Gokul Region
+    @api.model
+    def _read_group(self, domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, order=None):
+        region_city_dom = self._get_user_region_city_domain()
+        if region_city_dom:
+            is_id_search = any(
+                isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
+                for term in domain
+            )
+            if not is_id_search:
+                domain = expression.AND([region_city_dom, list(domain)])
+        return super()._read_group(
+            domain, groupby=groupby, aggregates=aggregates, having=having, offset=offset, limit=limit, order=order
+        )
 
     # Address fields from quotation
     street = fields.Char(string='Street 1', readonly=True)
     street2 = fields.Char(string='Street 2', readonly=True)
     city_id = fields.Many2one('res.city', string='City', readonly=True)
     city = fields.Char(string='City Name', readonly=True)
-    # district = fields.Char(string='District', readonly=True)
-    # region_id = fields.Many2one('res.country.state', string='Region', readonly=True)
     district = fields.Many2one('res.state.district', string='District', readonly=True)
+
     region_id = fields.Many2one('res.region', string='Region', readonly=True)
     state_id = fields.Many2one('res.country.state', string='State', readonly=True)
     country_id = fields.Many2one('res.country', string='Country', readonly=True)
     zip = fields.Char(string='Zip Code', readonly=True)
 
     warehouse_id = fields.Many2one('stock.warehouse', string='Warehouse', required=True, index=True, readonly=True)
+    work_center_id = fields.Many2one(
+        'work.center.location',
+        string='Work Center',
+        compute='_compute_work_center_id',
+        store=True,
+        readonly=False,
+    )
+
+    def _get_city_work_center(self, city):
+        if not city:
+            return False
+        if hasattr(city, "def_work_center_id") and city.def_work_center_id:
+            return city.def_work_center_id
+        if city.name:
+            wc = self.env["work.center.location"].search([
+                "|", ("name", "ilike", city.name.strip()), ("code", "ilike", city.name.strip())
+            ], limit=1)
+            if wc:
+                return wc
+        return False
+
+    @api.depends('city_id', 'city_id.def_work_center_id', 'quotation_id', 'quotation_id.work_center_id', 'warehouse_id', 'partner_id')
+    def _compute_work_center_id(self):
+        for rec in self:
+            city_wc = rec._get_city_work_center(rec.city_id)
+            if city_wc:
+                rec.work_center_id = city_wc
+            elif not rec.work_center_id:
+                rec.work_center_id = rec._get_work_center()
     assigned_id = fields.Many2one('res.users', string='Salesman', required=True, index=True, readonly=True)
     project_category_id = fields.Many2one('crm.commercial.project.category', string='Project Category', index=True,
                                           readonly=True)
@@ -54,7 +235,6 @@ class CrmCommercialSaleOrder(models.Model):
 
     date_order = fields.Date(string='Order Date', default=fields.Date.context_today, required=True, readonly=True)
     expiry_date = fields.Date(string='Expiry Date', required=True, index=True)
-
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
@@ -89,12 +269,161 @@ class CrmCommercialSaleOrder(models.Model):
     delivery_schedule_ids = fields.One2many('crm.commercial.delivery.schedule', 'order_id', string='Delivery Schedules')
     audit_ids = fields.One2many('crm.commercial.sale.order.audit', 'order_id', string='Audit Log', readonly=True)
 
+    def _get_work_center(self, vals=None):
+        vals = vals or {}
+        if vals.get("work_center_id"):
+            return self.env["work.center.location"].browse(vals["work_center_id"])
+        city_id = vals.get("city_id") or (self and hasattr(self, "city_id") and self.city_id.id)
+        if city_id:
+            city_wc = self._get_city_work_center(self.env["res.city"].browse(city_id))
+            if city_wc:
+                return city_wc
+        if self and hasattr(self, "work_center_id") and self.work_center_id:
+            return self.work_center_id
+        quotation_id = vals.get("quotation_id") or (self and hasattr(self, "quotation_id") and self.quotation_id.id)
+        if quotation_id:
+            quo = self.env["crm.commercial.quotation"].browse(quotation_id)
+            if hasattr(quo, "work_center_id") and quo.work_center_id:
+                return quo.work_center_id
+            if hasattr(quo, "lead_id") and quo.lead_id and hasattr(quo.lead_id, "work_center_id") and quo.lead_id.work_center_id:
+                return quo.lead_id.work_center_id
+            if hasattr(quo, "_get_work_center"):
+                quo_wc = quo._get_work_center()
+                if quo_wc:
+                    return quo_wc
+        warehouse_id = vals.get("warehouse_id") or (self and hasattr(self, "warehouse_id") and self.warehouse_id.id)
+        if warehouse_id:
+            warehouse = self.env["stock.warehouse"].browse(warehouse_id)
+            if hasattr(warehouse, "work_center_id") and warehouse.work_center_id:
+                return warehouse.work_center_id
+            elif hasattr(warehouse, "work_center_ids") and warehouse.work_center_ids:
+                return warehouse.work_center_ids[0]
+            elif warehouse.name:
+                for w in self.env["work.center.location"].search([]):
+                    if w.name and w.name.lower() in warehouse.name.lower():
+                        return w
+        partner_id = vals.get("partner_id") or (self and hasattr(self, "partner_id") and self.partner_id.id)
+        if partner_id:
+            partner = self.env["res.partner"].browse(partner_id)
+            if hasattr(partner, "customer_city_id") and partner.customer_city_id:
+                city_wc = self._get_city_work_center(partner.customer_city_id)
+                if city_wc:
+                    return city_wc
+        if hasattr(self.env.user, "default_work_center_id") and self.env.user.default_work_center_id:
+            return self.env.user.default_work_center_id[0]
+        return False
+
+    @api.model
+    def _generate_sale_order_sequence(self, vals):
+        now = datetime.now()
+        current_month = now.month
+        current_year = now.year
+        year_str = now.strftime("%y")
+        month_str = now.strftime("%m")
+
+        sequence = self.env['ir.sequence'].sudo().search([('code', '=', 'crm.commercial.sale.order')], limit=1)
+        if not sequence:
+            raise ValidationError(_("Sequence 'crm.commercial.sale.order' not found!"))
+
+        step = getattr(sequence, 'number_increment', 1) or 1
+        prefix = "ORD-"
+        loc = ""
+        number = 1
+
+        location_id = False
+        if vals.get('work_center_id'):
+            location_id = self.env['work.center.location'].browse(vals['work_center_id'])
+        elif self and hasattr(self, 'work_center_id') and self.work_center_id:
+            location_id = self.work_center_id
+        else:
+            location_id = self._get_work_center(vals)
+
+        if location_id and not vals.get('work_center_id'):
+            vals['work_center_id'] = location_id.id
+
+        if location_id:
+            loc = location_id.code or (location_id.name[:3].upper() if location_id.name else "")
+
+        date_range = False
+        if sequence.use_date_range and getattr(sequence, 'use_location_wise', False):
+            if not location_id:
+                raise ValidationError(_("Work Center is required to generate the sequence number. Please select a Work Center or Warehouse."))
+            domain = [
+                ('sequence_id', '=', sequence.id),
+                ('date_from', '<=', now.date()),
+                ('date_to', '>=', now.date()),
+                ('work_center_id', '=', location_id.id)
+            ]
+            date_range = self.env['ir.sequence.date_range'].sudo().search(domain, limit=1)
+            if not date_range:
+                for dr in self.env['ir.sequence.date_range'].sudo().search([
+                    ('sequence_id', '=', sequence.id),
+                    ('work_center_id', '=', location_id.id)
+                ]):
+                    if dr.date_from and dr.date_to and dr.date_from.year == current_year and dr.date_from.month == current_month:
+                        date_range = dr
+                        break
+            if not date_range:
+                raise ValidationError(
+                    _("No sequence date range configured for Work Center '%s' in sequence '%s'. "
+                      "Please go to Settings > Sequences and add a line for '%s' with its Prefix (e.g. %s).")
+                    % (location_id.name, sequence.name, location_id.name, (location_id.name[:3].upper() if location_id.name else "JED"))
+                )
+            loc = date_range.location_code or loc
+            number = date_range.number_next_actual
+            date_range.sudo().write({'number_next_actual': number + step})
+
+        elif sequence.use_date_range:
+            domain = [
+                ('sequence_id', '=', sequence.id),
+                ('date_from', '<=', now.date()),
+                ('date_to', '>=', now.date())
+            ]
+            date_range = self.env['ir.sequence.date_range'].sudo().search(domain, limit=1)
+            if not date_range:
+                for dr in self.env['ir.sequence.date_range'].sudo().search([('sequence_id', '=', sequence.id)]):
+                    if dr.date_from and dr.date_to and dr.date_from.year == current_year and dr.date_from.month == current_month:
+                        date_range = dr
+                        break
+            if date_range:
+                loc = date_range.location_code or loc
+                number = date_range.number_next_actual
+                date_range.sudo().write({'number_next_actual': number + step})
+
+        else:
+            number = sequence.number_next_actual
+            sequence.sudo().write({'number_next_actual': number + step})
+
+        if loc and loc.startswith(prefix):
+            loc = loc[len(prefix):]
+
+        seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+
+        while self.sudo().search([('name', '=', seq)], limit=1):
+            number += step
+            if date_range:
+                date_range.sudo().write({'number_next_actual': number + step})
+            else:
+                sequence.sudo().write({'number_next_actual': number + step})
+            seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+
+        return seq
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            for k, v in list(vals.items()):
+                if hasattr(v, '_name') and hasattr(v, 'id'):
+                    vals[k] = v.id if v else False
             if vals.get('name', _('New')) == _('New'):
-                vals['name'] = self.env['ir.sequence'].next_by_code('crm.commercial.sale.order') or _('New')
+                vals['name'] = self._generate_sale_order_sequence(vals)
         return super(CrmCommercialSaleOrder, self).create(vals_list)
+
+    def write(self, vals):
+        for k, v in list(vals.items()):
+            if hasattr(v, '_name') and hasattr(v, 'id'):
+                vals[k] = v.id if v else False
+        return super(CrmCommercialSaleOrder, self).write(vals)
 
     @api.depends('line_ids', 'line_ids.delivered_cost', 'line_ids.delivered_amount')
     def _compute_actual_gross_margin(self):
@@ -115,32 +444,6 @@ class CrmCommercialSaleOrder(models.Model):
                 'notes': notes,
                 'state': rec.state,
             })
-
-        # 20261121 Gokul Region
-    @api.model
-    def _search(self, domain, offset=0, limit=None, order=None):
-        user = self.env.user
-        if (
-                user.crm_commercial_region_id
-                and not self.env.su
-                and not self.env.context.get("ignore_region_filter")
-        ):
-            domain = [("region_id", "=", user.crm_commercial_region_id.id)] + list(domain)
-        return super()._search(domain, offset=offset, limit=limit, order=order)
-
-    # 20261121 Gokul Region
-    @api.model
-    def _read_group(self, domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, order=None):
-        user = self.env.user
-        if (
-                user.crm_commercial_region_id
-                and not self.env.su
-                and not self.env.context.get("ignore_region_filter")
-        ):
-            domain = [("region_id", "=", user.crm_commercial_region_id.id)] + list(domain)
-        return super()._read_group(
-            domain, groupby=groupby, aggregates=aggregates, having=having, offset=offset, limit=limit, order=order
-        )
 
     def _update_delivery_state(self):
         for order in self:
@@ -276,6 +579,31 @@ class CrmCommercialDeliverySchedule(models.Model):
     _description = 'Delivery Schedule'
     _order = 'scheduled_date, id'
 
+    def _auto_init(self):
+        try:
+            self.env.cr.execute("""
+                DO $$
+                BEGIN
+                    IF EXISTS (
+                        SELECT 1 FROM pg_constraint
+                        WHERE conname = 'crm_commercial_delivery_schedule_region_id_fkey'
+                    ) THEN
+                        ALTER TABLE crm_commercial_delivery_schedule DROP CONSTRAINT crm_commercial_delivery_schedule_region_id_fkey;
+                    END IF;
+                    IF EXISTS (
+                        SELECT 1 FROM information_schema.tables
+                        WHERE table_name = 'res_region'
+                    ) THEN
+                        UPDATE crm_commercial_delivery_schedule
+                        SET region_id = NULL
+                        WHERE region_id IS NOT NULL AND region_id NOT IN (SELECT id FROM res_region);
+                    END IF;
+                END $$;
+            """)
+        except Exception:
+            pass
+        return super(CrmCommercialDeliverySchedule, self)._auto_init()
+
     order_id = fields.Many2one('crm.commercial.sale.order', string='Order', ondelete='cascade', index=True)
     order_line_id = fields.Many2one('crm.commercial.sale.order.line', string='Order Item', ondelete='cascade',
                                     required=True, index=True, readonly=True)
@@ -295,8 +623,6 @@ class CrmCommercialDeliverySchedule(models.Model):
                                   store=True, index=True)
     warehouse_id = fields.Many2one('stock.warehouse', related='order_id.warehouse_id', string='Warehouse',
                                    readonly=True, store=True, index=True)
-    # region_id = fields.Many2one('res.country.state', related='order_id.region_id', string='Region', readonly=True,
-    #                             store=True, index=True)
     region_id = fields.Many2one(
         'res.region',
         string='Region',
@@ -309,31 +635,33 @@ class CrmCommercialDeliverySchedule(models.Model):
     @api.depends('order_id', 'order_id.region_id', 'order_id.city_id', 'order_id.quotation_id')
     def _compute_region_id(self):
         for rec in self:
-            reg = False
+            reg_id = False
             order = rec.order_id
             if order:
                 order_reg = order.region_id
                 if order_reg:
                     if getattr(order_reg, '_name', '') == 'res.region':
-                        reg = order_reg
+                        reg_id = order_reg.id
                     elif getattr(order_reg, '_name', '') == 'res.country.state':
                         city_reg = getattr(order.city_id, 'region_id', False) if order.city_id else False
                         quo_reg = getattr(order.quotation_id, 'region_id', False) if order.quotation_id else False
                         if city_reg and getattr(city_reg, '_name', '') == 'res.region':
-                            reg = city_reg
+                            reg_id = city_reg.id
                         elif quo_reg and getattr(quo_reg, '_name', '') == 'res.region':
-                            reg = quo_reg
+                            reg_id = quo_reg.id
                         else:
-                            reg = self.env['res.region'].search([('name', '=ilike', order_reg.name)], limit=1)
-                if not reg and order.city_id and getattr(order.city_id, 'region_id', False):
+                            found = self.env['res.region'].search([('name', '=ilike', order_reg.name)], limit=1)
+                            if found:
+                                reg_id = found.id
+                if not reg_id and order.city_id and getattr(order.city_id, 'region_id', False):
                     city_reg = order.city_id.region_id
                     if getattr(city_reg, '_name', '') == 'res.region':
-                        reg = city_reg
-                if not reg and order.quotation_id and getattr(order.quotation_id, 'region_id', False):
+                        reg_id = city_reg.id
+                if not reg_id and order.quotation_id and getattr(order.quotation_id, 'region_id', False):
                     quo_reg = order.quotation_id.region_id
                     if getattr(quo_reg, '_name', '') == 'res.region':
-                        reg = quo_reg
-            rec.region_id = reg
+                        reg_id = quo_reg.id
+            rec.region_id = reg_id
     city_id = fields.Many2one('res.city', related='order_id.city_id', string='City', readonly=True, store=True,
                               index=True)
     city_name = fields.Char(related='order_id.city', string='City Name', readonly=True, store=True)
@@ -382,7 +710,7 @@ class CrmCommercialDeliverySchedule(models.Model):
         for rec in records:
             if rec.order_id:
                 prod_name = rec.product_id.display_name or (
-                            rec.order_line_id and rec.order_line_id.product_id.display_name) or 'Item'
+                        rec.order_line_id and rec.order_line_id.product_id.display_name) or 'Item'
                 status_label = dict(rec._fields['status'].selection).get(rec.status, rec.status)
                 rec.order_id._log_audit(
                     title='Delivery Schedule Added',
@@ -418,7 +746,7 @@ class CrmCommercialDeliverySchedule(models.Model):
 
             if changes and rec.order_id:
                 prod_name = rec.product_id.display_name or (
-                            rec.order_line_id and rec.order_line_id.product_id.display_name) or 'Item'
+                        rec.order_line_id and rec.order_line_id.product_id.display_name) or 'Item'
                 rec.order_id._log_audit(
                     title='Delivery Schedule Updated',
                     notes=f"Item: {prod_name}\n" + "\n".join(changes)
@@ -432,7 +760,7 @@ class CrmCommercialDeliverySchedule(models.Model):
         for rec in self:
             if rec.order_id:
                 prod_name = rec.product_id.display_name or (
-                            rec.order_line_id and rec.order_line_id.product_id.display_name) or 'Item'
+                        rec.order_line_id and rec.order_line_id.product_id.display_name) or 'Item'
                 rec.order_id._log_audit(
                     title='Delivery Schedule Removed',
                     notes=f"Removed delivery schedule for item: {prod_name} (Scheduled: {rec.scheduled_date}, Qty: {rec.qty_to_deliver})"

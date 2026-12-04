@@ -16,6 +16,7 @@
                 <field name="expected_gross_margin"/>
                 <field name="actual_gross_margin"/>
                 <field name="total_amount" sum="Total Amount"/>
+                <field name="work_center_id" optional="show"/>
                 <field name="state" widget="badge" decoration-info="state == 'confirmed'"
                        decoration-warning="state == 'partially_delivered'" decoration-success="state == 'delivered'"
                        decoration-danger="state == 'cancelled'"/>
@@ -52,6 +53,7 @@
                             <field name="email" readonly="1"/>
                             <field name="phone" readonly="1"/>
                             <field name="warehouse_id" readonly="1"/>
+                            <field name="work_center_id" readonly="1"/>
                             <field name="assigned_id" readonly="1"/>
                             <field name="project_category_id" readonly="1"/>
                         </group>
@@ -158,6 +160,7 @@
             </form>
         </field>
     </record>
+
 
     <record id="action_crm_commercial_sale_order" model="ir.actions.act_window">
         <field name="name">Commercial Sale Orders</field>
