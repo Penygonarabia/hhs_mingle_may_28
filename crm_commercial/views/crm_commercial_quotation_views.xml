@@ -354,7 +354,7 @@
                                            context="{'crm_commercial_code': True}"
                                            domain="[('categ_id', 'child_of', product_category_id)] if product_category_id else []"/>
                                     <field name="name" widget="section_and_note_text" string="Description / Section"
-                                           optional="show" readonly="is_description_readonly"/>
+                                           optional="show" readonly="is_description_readonly" force_save="1"/>
                                     <field name="capacity" string="Capacity" readonly="is_warehouse_readonly"/>
 
                                     <field name="stock_qty" string="Stock" readonly="1"/>

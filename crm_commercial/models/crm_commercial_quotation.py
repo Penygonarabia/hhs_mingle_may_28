@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from datetime import timedelta
+from datetime import datetime, timedelta
 from odoo import fields, models, api, _
 from odoo.osv import expression
 from odoo.exceptions import ValidationError
@@ -1686,6 +1686,104 @@ class CrmCommercialQuotation(models.Model):
     #     if salient_features:
     #         self.salient_features_tab = salient_features
 
+    @api.model
+    def _generate_quotation_sequence(self, vals):
+        now = datetime.now()
+        current_month = now.month
+        current_year = now.year
+        year_str = now.strftime("%y")
+        month_str = now.strftime("%m")
+
+        sequence = self.env["ir.sequence"].sudo().search([("code", "=", "crm.commercial.quotation")], limit=1)
+        if not sequence:
+            raise ValidationError(_("Sequence 'crm.commercial.quotation' not found!"))
+
+        step = getattr(sequence, "number_increment", 1) or 1
+        prefix = "QUO-"
+        loc = ""
+        number = 1
+
+        location_id = False
+        if vals.get("work_center_id"):
+            location_id = self.env["work.center.location"].browse(vals["work_center_id"])
+        elif self and hasattr(self, "work_center_id") and self.work_center_id:
+            location_id = self.work_center_id
+        else:
+            location_id = self._get_work_center(vals)
+
+        if location_id and not vals.get("work_center_id"):
+            vals["work_center_id"] = location_id.id
+
+        if location_id:
+            loc = location_id.code or (location_id.name[:3].upper() if location_id.name else "")
+
+        date_range = False
+        if sequence.use_date_range and getattr(sequence, "use_location_wise", False):
+            if not location_id:
+                raise ValidationError(
+                    _("Work Center is required to generate the sequence number. Please select a Work Center or Warehouse.")
+                )
+            domain = [
+                ("sequence_id", "=", sequence.id),
+                ("date_from", "<=", now.date()),
+                ("date_to", ">=", now.date()),
+                ("work_center_id", "=", location_id.id),
+            ]
+            date_range = self.env["ir.sequence.date_range"].sudo().search(domain, limit=1)
+            if not date_range:
+                for dr in self.env["ir.sequence.date_range"].sudo().search([
+                    ("sequence_id", "=", sequence.id),
+                    ("work_center_id", "=", location_id.id),
+                ]):
+                    if dr.date_from and dr.date_to and dr.date_from.year == current_year and dr.date_from.month == current_month:
+                        date_range = dr
+                        break
+            if not date_range:
+                raise ValidationError(
+                    _("No sequence date range configured for Work Center '%s' in sequence '%s'. "
+                      "Please go to Settings > Sequences and add a line for '%s' with its Prefix (e.g. %s).")
+                    % (location_id.name, sequence.name, location_id.name, (location_id.name[:3].upper() if location_id.name else "JED"))
+                )
+            loc = date_range.location_code or loc
+            number = date_range.number_next_actual
+            date_range.sudo().write({"number_next_actual": number + step})
+
+        elif sequence.use_date_range:
+            domain = [
+                ("sequence_id", "=", sequence.id),
+                ("date_from", "<=", now.date()),
+                ("date_to", ">=", now.date()),
+            ]
+            date_range = self.env["ir.sequence.date_range"].sudo().search(domain, limit=1)
+            if not date_range:
+                for dr in self.env["ir.sequence.date_range"].sudo().search([("sequence_id", "=", sequence.id)]):
+                    if dr.date_from and dr.date_to and dr.date_from.year == current_year and dr.date_from.month == current_month:
+                        date_range = dr
+                        break
+            if date_range:
+                loc = date_range.location_code or loc
+                number = date_range.number_next_actual
+                date_range.sudo().write({"number_next_actual": number + step})
+
+        else:
+            number = sequence.number_next_actual
+            sequence.sudo().write({"number_next_actual": number + step})
+
+        if loc and loc.startswith(prefix):
+            loc = loc[len(prefix):]
+
+        seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+
+        while self.sudo().search([("name", "=", seq)], limit=1):
+            number += step
+            if date_range:
+                date_range.sudo().write({"number_next_actual": number + step})
+            else:
+                sequence.sudo().write({"number_next_actual": number + step})
+            seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+
+        return seq
+
     @api.model_create_multi
     def create(self, vals_list):
         ICP = self.env["ir.config_parameter"].sudo()
@@ -1701,9 +1799,7 @@ class CrmCommercialQuotation(models.Model):
                 vals["dsi_percent"] = 0.0
 
             if vals.get("name", _("New")) == _("New"):
-                vals["name"] = self.env["ir.sequence"].next_by_code(
-                    "crm.commercial.quotation"
-                ) or _("New")
+                vals["name"] = self._generate_quotation_sequence(vals)
 
             if not vals.get("settings_tab") and combined_settings.strip():
                 vals["settings_tab"] = combined_settings
@@ -2723,7 +2819,8 @@ class CrmCommercialQuotationLine(models.Model):
             )
             # Other fields retain their individual permissions.
             line.is_description_readonly = (
-                    is_existing and not (allow_edit_desc)
+                    quotation.state == "closed"
+                    or (is_existing and not (allow_edit or allow_edit_desc))
             )
             line.is_terms_readonly = (
                     is_existing and not (allow_edit or allow_edit_terms)
@@ -3271,6 +3368,11 @@ class CrmCommercialQuotationLine(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        for vals in vals_list:
+            if not vals.get("display_type") and not vals.get("name") and vals.get("product_id"):
+                prod = self.env["product.product"].browse(vals["product_id"])
+                if prod.exists():
+                    vals["name"] = prod.name
         records = super(CrmCommercialQuotationLine, self).create(vals_list)
         if not self.env.context.get("skip_linked_product_addition"):
             records._add_linked_product_line()
@@ -3280,6 +3382,10 @@ class CrmCommercialQuotationLine(models.Model):
         return records
 
     def write(self, vals):
+        if "product_id" in vals and vals.get("product_id") and "name" not in vals and not vals.get("display_type"):
+            prod = self.env["product.product"].browse(vals["product_id"])
+            if prod.exists():
+                vals["name"] = prod.name
         res = super(CrmCommercialQuotationLine, self).write(vals)
         if not self.env.context.get("skip_distribute_dsi"):
             if any(k in vals for k in ("qty", "sale_price", "product_id", "display_type")):
