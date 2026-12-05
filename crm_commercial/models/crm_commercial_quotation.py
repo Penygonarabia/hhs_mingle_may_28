@@ -763,7 +763,7 @@ class CrmCommercialQuotation(models.Model):
     partner_id = fields.Many2one(
         "res.partner", string="Customer No", index=True, domain=_get_partner_domain
     )
-    to_name = fields.Char(string="To", required=True)
+    to_name = fields.Char(string="Attention To", required=True)
     email = fields.Char(string="Email", required=True)
     phone = fields.Char(string="Mobile number", required=True)
     company_name = fields.Char(string="Company Name")
@@ -1268,7 +1268,7 @@ class CrmCommercialQuotation(models.Model):
     expiry_date = fields.Date(string="Expiry Date")
     project_expected_closure_date = fields.Date(string="Project Expected Closure Date")
     developer = fields.Char(string="Developer")
-    possibility_percent = fields.Float(string="Possibility (%)", default=50.0)
+    possibility_percent = fields.Float(string="Probability (%)", default=50.0)
     project_status_id = fields.Many2one(
         "crm.commercial.project.status",
         string="Project Status",
