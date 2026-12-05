@@ -1220,9 +1220,11 @@ class CrmCommercialQuotation(models.Model):
         domain="[('is_salesman', '=', True)]",
         default=lambda self: self._default_assigned_id(),
         index=True,
+        required=True,
     )
     project_category_id = fields.Many2one(
-        "crm.commercial.project.category", string="Project Category", index=True
+        "crm.commercial.project.category", string="Project Category", index=True,
+        required=True,
     )
     product_category_ids = fields.Many2many(
         "product.category",
@@ -1231,6 +1233,7 @@ class CrmCommercialQuotation(models.Model):
         "category_id",
         string="Product Group",
         index=True,
+        required=True,
         help="Select product category to auto-populate Payment Terms, Warranty Terms and Salient Features tabs.",
     )
     crm_product_category_ids = fields.Many2many(
