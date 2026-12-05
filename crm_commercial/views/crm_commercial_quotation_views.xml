@@ -13,8 +13,8 @@
                 <field name="date"/>
                 <field name="revision_number"/>
                 <field name="partner_id"/>
-<!--                <field name="category_id" string="Product Category" optional="show"/>-->
-<!--                <field name="product_category_ids" string="Product Groups" widget="many2many_tags" optional="show"/>-->
+                <!--                <field name="category_id" string="Product Category" optional="show"/>-->
+                <!--                <field name="product_category_ids" string="Product Groups" widget="many2many_tags" optional="show"/>-->
                 <field name="total_amount" sum="Total Amount"/>
                 <field name="delivered_value"/>
                 <field name="state" widget="badge" decoration-info="state == 'draft'"
@@ -39,7 +39,7 @@
                             string="Confirm Order"
                             type="object"
                             class="btn-primary"
-                            invisible="not (state == 'approved' or (state == 'draft' and not approval_required)) or state == 'closed'"/>
+                            invisible="state != 'approved'"/>
 
                     <button name="action_copy_quotation"
                             string="Copy Quotation"
@@ -51,7 +51,7 @@
                             string="Create Revision"
                             type="object"
                             class="btn-warning"
-                            invisible="state in ('cancelled', 'expired', 'closed')"/>
+                            invisible="state not in ('approved', 'confirmed')"/>
 
                     <button name="action_recalculate"
                             string="Recalculate Prices"
@@ -112,9 +112,9 @@
                                 )
                             </span>
                         </h1>
-                        <h2>
-                            <field name="project_name" placeholder="Project Name..."/>
-                        </h2>
+                        <!--                        <h2>-->
+                        <!--                            <field name="project_name" placeholder="Project Name..."/>-->
+                        <!--                        </h2>-->
                     </div>
                     <group string="Header Information">
                         <group>
@@ -129,6 +129,7 @@
                                    domain="[('id', 'in', warehouse_ids)]"
                                    readonly="is_warehouse_readonly"
                                    options="{'no_open': True, 'no_create': True}"/>
+                            <field name="project_name" placeholder="Project Name..."/>
                             <field name="work_center_id"
                                    readonly="is_warehouse_readonly"
                                    options="{'no_open': True, 'no_create': True}" invisible="1"/>
@@ -452,6 +453,47 @@
                                     <field name="notes" readonly="state == 'closed'"/>
                                 </tree>
                             </field>
+                        </page>
+                        <page string="Attachments" name="attachments_tab">
+                            <group string="Attachments">
+                                <group>
+                                    <label for="attachment_cr" string="C.R."/>
+                                    <field name="attachment_cr"
+                                           nolabel="1"
+                                           filename="attachment_cr_filename"
+                                           widget="binary"
+                                           readonly="state == 'closed'"/>
+                                    <label for="attachment_vat" string="VAT"/>
+                                    <field name="attachment_vat"
+                                           nolabel="1"
+                                           filename="attachment_vat_filename"
+                                           widget="binary"
+                                           readonly="state == 'closed'"/>
+                                    <label for="attachment_national_address" string="National Address"/>
+                                    <field name="attachment_national_address"
+                                           nolabel="1"
+                                           filename="attachment_national_address_filename"
+                                           widget="binary"
+                                           readonly="state == 'closed'"/>
+                                    <label for="attachment_company_rep" string="Company's Representative"/>
+                                    <field name="attachment_company_rep"
+                                           nolabel="1"
+                                           filename="attachment_company_rep_filename"
+                                           widget="binary"
+                                           readonly="state == 'closed'"/>
+                                    <field name="additional_document_attachment_ids"
+                                           widget="many2many_binary"
+                                           readonly="state == 'closed'"/>
+                                    <field name="additional_documents_description"
+                                           string="Additional Documents Description"
+                                           placeholder="Enter description for additional documents..."
+                                           readonly="state == 'closed'"/>
+                                    <field name="attachment_cr_filename" invisible="1"/>
+                                    <field name="attachment_vat_filename" invisible="1"/>
+                                    <field name="attachment_national_address_filename" invisible="1"/>
+                                    <field name="attachment_company_rep_filename" invisible="1"/>
+                                </group>
+                            </group>
                         </page>
                         <page string="Approval" name="dynamic_approval" invisible="not is_approval">
                             <group>

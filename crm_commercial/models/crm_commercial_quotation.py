@@ -1223,8 +1223,7 @@ class CrmCommercialQuotation(models.Model):
         required=True,
     )
     project_category_id = fields.Many2one(
-        "crm.commercial.project.category", string="Project Category", index=True,
-        required=True,
+        "crm.commercial.project.category", string="Project Category", index=True,required=True
     )
     product_category_ids = fields.Many2many(
         "product.category",
@@ -1260,7 +1259,7 @@ class CrmCommercialQuotation(models.Model):
     #     # help="Select product category to auto-populate Payment Terms, Warranty Terms and Salient Features tabs.",
     # )
 
-    project_name = fields.Char(string="Project Name", index=True)
+    project_name = fields.Char(string="Project Name", index=True,required=True)
 
     expected_gross_margin = fields.Float(
         string="Expected Gross Margin %", readonly=True
@@ -1355,6 +1354,21 @@ class CrmCommercialQuotation(models.Model):
                         "The following fields are mandatory:\n- %s"
                     )
                     % "\n- ".join(missing_fields)
+                )
+
+    @api.constrains("line_ids", "line_ids.product_id", "line_ids.display_type")
+    def _check_required_product_lines(self):
+        if self.env.context.get("skip_validation") or self.env.context.get("approval_flow"):
+            return
+        for rec in self:
+            if rec.state in ("cancelled", "closed"):
+                continue
+            product_lines = rec.line_ids.filtered(
+                lambda l: not l.display_type and l.product_id
+            )
+            if not product_lines:
+                raise ValidationError(
+                    _("Please add at least one product in the grid before saving the quotation.")
                 )
 
     tag_ids = fields.Many2many("crm.tag", string="Tags")
@@ -1486,6 +1500,25 @@ class CrmCommercialQuotation(models.Model):
         "quotation_id",
         string="Audit Log",
         readonly=True,
+    )
+    attachment_cr = fields.Binary(string="C.R.", attachment=True)
+    attachment_cr_filename = fields.Char(string="C.R. File Name")
+    attachment_vat = fields.Binary(string="VAT", attachment=True)
+    attachment_vat_filename = fields.Char(string="VAT File Name")
+    attachment_national_address = fields.Binary(string="National Address", attachment=True)
+    attachment_national_address_filename = fields.Char(string="National Address File Name")
+    attachment_company_rep = fields.Binary(string="Company's Representative", attachment=True)
+    attachment_company_rep_filename = fields.Char(string="Company's Representative File Name")
+    additional_document_attachment_ids = fields.Many2many(
+        comodel_name="ir.attachment",
+        relation="crm_commercial_quotation_additional_doc_rel",
+        column1="quotation_id",
+        column2="attach_document_id",
+        string="Additional Document(s)",
+        help="Multiple Images and PDFs can be attached here.",
+    )
+    additional_documents_description = fields.Text(
+        string="Additional Documents Description"
     )
     sale_order_ids = fields.One2many(
         "crm.commercial.sale.order", "quotation_id", string="Sale Orders"
@@ -1867,6 +1900,8 @@ class CrmCommercialQuotation(models.Model):
                     vals["partner_id"] = new_partner.id
 
         records = super(CrmCommercialQuotation, self).create(vals_list)
+        if not self.env.context.get("skip_validation") and not self.env.context.get("approval_flow"):
+            records._check_required_product_lines()
         for rec in records:
             rec._distribute_dsi()
             rec._distribute_supplier_support()
@@ -1952,6 +1987,7 @@ class CrmCommercialQuotation(models.Model):
 
         if not self.env.context.get("approval_flow") and not self.env.context.get("skip_validation"):
             self._check_required_project_fields()
+            self._check_required_product_lines()
 
         if not self.env.context.get("approval_flow") and not self.env.context.get("skip_auto_submit"):
             for rec in self:

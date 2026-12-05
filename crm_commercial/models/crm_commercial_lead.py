@@ -42,7 +42,6 @@ class CrmCommercialLead(models.Model):
         required=True,
         readonly=True,
     )
-    # lead_id=fields.Char("lead id")
 
     warehouse_id = fields.Many2one(
         "stock.warehouse",
@@ -968,6 +967,9 @@ class CrmCommercialLead(models.Model):
     is_approval_reject_button = fields.Boolean(
         compute="_compute_is_approval_reject_button"
     )
+    can_convert_to_quotation = fields.Boolean(
+        compute="_compute_can_convert_to_quotation"
+    )
     is_rejected = fields.Boolean(copy=False)
     reject_date = fields.Datetime(copy=False)
     rejected_user_id = fields.Many2one(
@@ -1070,6 +1072,17 @@ class CrmCommercialLead(models.Model):
                 elif rec.group_ids and bool(set(rec.group_ids.ids) & set(user.groups_id.ids)):
                     allowed = True
             rec.is_approval_reject_button = allowed
+
+    @api.depends("state", "create_uid")
+    @api.depends_context("uid")
+    def _compute_can_convert_to_quotation(self):
+        current_uid = self.env.uid
+        for rec in self:
+            rec.can_convert_to_quotation = (
+                rec.state == "approved"
+                and bool(rec.create_uid)
+                and rec.create_uid.id == current_uid
+            )
 
     @api.onchange("lead_approval_id")
     def _onchange_lead_approval_id(self):
@@ -1611,6 +1624,11 @@ class CrmCommercialLead(models.Model):
 
     def action_convert_to_quotation(self):
         self.ensure_one()
+        if not self.create_uid or self.create_uid.id != self.env.uid:
+            raise UserError(
+                _("Only the lead creator (%s) can convert this lead to a quotation.")
+                % (self.create_uid.name or _("Unknown"))
+            )
         existing_confirmed = self.env["crm.commercial.quotation"].sudo().search([
             ("lead_id", "=", self.id),
             ("state", "in", ["confirmed", "partially_delivered", "delivered"]),

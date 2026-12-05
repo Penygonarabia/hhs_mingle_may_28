@@ -40,8 +40,9 @@
         <field name="arch" type="xml">
             <form string="Commercial Lead">
                 <header>
+                    <field name="can_convert_to_quotation" invisible="1"/>
                     <button name="action_convert_to_quotation" string="Convert to Quotation" type="object"
-                            class="btn-primary" invisible="state not in ('approved')"/>
+                            class="btn-primary" invisible="not can_convert_to_quotation"/>
                     <field name="approval_required" invisible="1"/>
                     <field name="is_approval" invisible="1"/>
                     <field name="is_approval_reject_button" invisible="1"/>
