@@ -183,7 +183,7 @@
                         <page string="Approval" name="dynamic_approval" invisible="not is_approval">
                             <group>
                                 <group>
-                                    <field name="lead_approval_id" readonly="state != 'draft'"
+                                    <field name="lead_approval_id" readonly="1"
                                            domain="[('id', 'in', suggested_ids)]" options="{'no_create': True}"/>
                                     <field name="next_approval_level" readonly="1"/>
                                     <field name="user_ids" widget="many2many_tags" readonly="1"/>

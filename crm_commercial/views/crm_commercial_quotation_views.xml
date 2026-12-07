@@ -39,7 +39,7 @@
                             string="Confirm Order"
                             type="object"
                             class="btn-primary"
-                            invisible="state != 'approved'"/>
+                            invisible="not can_confirm_order"/>
 
                     <button name="action_copy_quotation"
                             string="Copy Quotation"
@@ -68,6 +68,7 @@
                     <field name="approval_required" invisible="1"/>
                     <field name="is_approval" invisible="1"/>
                     <field name="is_approval_reject_button" invisible="1"/>
+                    <field name="can_confirm_order" invisible="1"/>
                     <field name="suggested_ids" invisible="1" widget="many2many_tags"/>
                     <button name="action_submit_for_approval" string="Send for Approval" type="object"
                             class="btn-primary" invisible="state != 'draft' or not approval_required"/>

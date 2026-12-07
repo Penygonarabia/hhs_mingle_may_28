@@ -97,6 +97,19 @@ class CrmCommercialLead(models.Model):
             dom.append(("region_id", "=", user.crm_commercial_region_id.id))
         if user.crm_commercial_city_id:
             dom.append(("city_id", "=", user.crm_commercial_city_id.id))
+        is_manager = user.has_group("crm_commercial.group_crm_commercial_manager") or user.has_group("base.group_system")
+        if dom and not is_manager:
+            dom = expression.AND([
+                dom,
+                [
+                    "|", "|", "|", "|",
+                    ("assigned_id", "=", user.id),
+                    ("assigned_id.reporting_manager_id", "=", user.id),
+                    ("create_uid", "=", user.id),
+                    ("user_ids", "in", [user.id]),
+                    ("group_ids", "in", user.groups_id.ids),
+                ],
+            ])
         return dom
 
     @api.model

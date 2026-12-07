@@ -82,6 +82,19 @@ class CrmCommercialQuotation(models.Model):
             dom.append(("region_id", "=", user.crm_commercial_region_id.id))
         if user.crm_commercial_city_id:
             dom.append(("city_id", "=", user.crm_commercial_city_id.id))
+        is_manager = user.has_group("crm_commercial.group_crm_commercial_manager") or user.has_group("base.group_system")
+        if dom and not is_manager:
+            dom = expression.AND([
+                dom,
+                [
+                    "|", "|", "|", "|",
+                    ("assigned_id", "=", user.id),
+                    ("assigned_id.reporting_manager_id", "=", user.id),
+                    ("create_uid", "=", user.id),
+                    ("user_ids", "in", [user.id]),
+                    ("group_ids", "in", user.groups_id.ids),
+                ],
+            ])
         return dom
 
     @api.model
@@ -255,6 +268,10 @@ class CrmCommercialQuotation(models.Model):
             default_categ = self._default_category_id()
             if default_categ:
                 res["category_id"] = default_categ
+        if "country_id" in fields_list and not res.get("country_id"):
+            default_country = self._default_country_id()
+            if default_country:
+                res["country_id"] = default_country.id
         return res
 
     capacity = fields.Char(string="Capacity")
@@ -518,7 +535,7 @@ class CrmCommercialQuotation(models.Model):
             self.district = partner.district_id or False
             self.region_id = partner.region_id or False
             self.state_id = partner.state_id or False
-            self.country_id = partner.country_id or False
+            self.country_id = partner.country_id or self.country_id or self._default_country_id()
             return {
                 "warning": {
                     "title": _("Existing Customer Found"),
@@ -548,7 +565,7 @@ class CrmCommercialQuotation(models.Model):
             }
 
     quotation_type_id = fields.Many2one(
-        "crm.commercial.quotation.type", string="Quotation Type", index=True
+        "crm.commercial.quotation.type", string="Quotation Type", index=True,required=True,
     )
     # date oct 9 2026
     quotation_type_code = fields.Char(
@@ -572,7 +589,7 @@ class CrmCommercialQuotation(models.Model):
             self.state_id = lead.state_id
             self.district = lead.district
             self.region_id = lead.region_id
-            self.country_id = lead.country_id
+            self.country_id = lead.country_id or self._default_country_id()
             self.zip = lead.zip
             if lead.warehouse_id:
                 self.warehouse_id = lead.warehouse_id
@@ -604,7 +621,7 @@ class CrmCommercialQuotation(models.Model):
             self.state_id = False
             self.district = False
             self.region_id = False
-            self.country_id = False
+            self.country_id = self._default_country_id()
             self.zip = False
             if not self.warehouse_id:
                 self.warehouse_id = self._default_warehouse_id()
@@ -636,8 +653,9 @@ class CrmCommercialQuotation(models.Model):
                 self.state_id = partner.state_id or False
             if self.zip != (partner.zip or False):
                 self.zip = partner.zip or False
-            if self.country_id != (partner.country_id or False):
-                self.country_id = partner.country_id or False
+            target_country = partner.country_id or self.country_id or self._default_country_id()
+            if self.country_id != target_country:
+                self.country_id = target_country
 
         else:
             if self.to_name:
@@ -656,8 +674,9 @@ class CrmCommercialQuotation(models.Model):
                 self.state_id = False
             if self.zip:
                 self.zip = False
-            if self.country_id:
-                self.country_id = False
+            default_country = self._default_country_id()
+            if self.country_id != default_country:
+                self.country_id = default_country
 
     # @api.onchange("quotation_type_id")
     # def _onchange_quotation_type_id(self):
@@ -703,7 +722,7 @@ class CrmCommercialQuotation(models.Model):
         self.state_id = False
         self.district = False
         self.region_id = False
-        self.country_id = False
+        self.country_id = self._default_country_id()
 
         # Do NOT clear warehouse_id; keep what the user selected or fallback to default.
         if not self.warehouse_id:
@@ -770,9 +789,11 @@ class CrmCommercialQuotation(models.Model):
     phone_number = fields.Char(string="Phone Number")
 
     def _default_country_id(self):
-        return self.env.ref("base.sa", raise_if_not_found=False) or self.env[
-            "res.country"
-        ].search([("code", "=", "SA")], limit=1)
+        return (
+            self.env.ref("base.sa", raise_if_not_found=False)
+            or self.env["res.country"].search([("code", "=", "SA")], limit=1)
+            or self.env.company.country_id
+        )
 
     # Address Fields
     street = fields.Char(
@@ -884,6 +905,7 @@ class CrmCommercialQuotation(models.Model):
     approved_line_ids = fields.One2many('crm.commercial.quotation.approved', 'quotation_id',
                                         string='Approval Details', copy=False)
     is_approval_reject_button = fields.Boolean(compute='_compute_is_approval_reject_button')
+    can_confirm_order = fields.Boolean(compute='_compute_can_confirm_order')
 
     is_rejected = fields.Boolean(copy=False)
     reject_date = fields.Datetime(copy=False)
@@ -968,6 +990,9 @@ class CrmCommercialQuotation(models.Model):
             levels = approvals.filtered(lambda a: a.minimum_amount <= amount)
             rec.quotation_approval_id = levels.sorted('minimum_amount', reverse=True)[:1] or False
 
+
+
+
     def _is_quotation_approval_required(self):
         self.ensure_one()
         company = self._get_approval_company()
@@ -981,8 +1006,8 @@ class CrmCommercialQuotation(models.Model):
         return bool(matching_levels)
 
     @api.depends('quotation_approval_id', 'is_approval', 'assigned_id.quotation_auto_approval', 'total_amount',
-                 'total_vat', 'line_ids.sale_price', 'line_ids.qty', 'line_ids.discount_percent',
-                 'line_ids.vat_percent')
+                 'total_vat', 'company_id', 'warehouse_id', 'line_ids', 'line_ids.sale_price', 'line_ids.qty',
+                 'line_ids.discount_percent', 'line_ids.vat_percent')
     def _compute_approval_required(self):
         for rec in self:
             rec.approval_required = rec._is_quotation_approval_required()
@@ -999,6 +1024,18 @@ class CrmCommercialQuotation(models.Model):
                 elif rec.group_ids and bool(set(rec.group_ids.ids) & set(user.groups_id.ids)):
                     allowed = True
             rec.is_approval_reject_button = allowed
+
+    @api.depends('state', 'create_uid', 'approval_required')
+    @api.depends_context('uid')
+    def _compute_can_confirm_order(self):
+        current_uid = self.env.uid
+        for rec in self:
+            is_creator = bool(rec.create_uid) and rec.create_uid.id == current_uid
+            can_confirm_state = (
+                rec.state == 'approved'
+                or (rec.state == 'draft' and not rec.approval_required)
+            )
+            rec.can_confirm_order = is_creator and can_confirm_state
 
     @api.onchange('quotation_approval_id')
     def _onchange_quotation_approval_id(self):
@@ -2531,6 +2568,11 @@ class CrmCommercialQuotation(models.Model):
     def action_confirm(self):
         last_so = False
         for rec in self:
+            if not self.env.su and (not rec.create_uid or rec.create_uid.id != self.env.uid):
+                raise UserError(
+                    _("Only the quotation creator (%s) can confirm this quotation.")
+                    % (rec.create_uid.name or _("Unknown"))
+                )
             if rec.state in ("draft", "waiting", "rejected") and rec.approval_required:
                 raise UserError(
                     _("Quotation %s must be approved before it can be confirmed.") % rec.name
