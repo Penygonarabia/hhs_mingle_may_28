@@ -14,6 +14,7 @@ _logger = logging.getLogger(__name__)
 
 class ProjectLeadsReportWizard(models.TransientModel):
     _name = 'hhs.project.leads.wizard'
+    _inherit = 'crm.commercial.report.region.mixin'
     _description = 'Project Leads Report Wizard'
 
     @api.model
@@ -129,9 +130,12 @@ class ProjectLeadsReportWizard(models.TransientModel):
     date_from = fields.Date(string='From Date', required=True,
                             default=lambda self: fields.Date.today().replace(day=1))
     date_to = fields.Date(string='To Date', required=True, default=fields.Date.context_today)
-    region_id = fields.Many2one('res.region', string='Region')
     project_category_id = fields.Many2one('crm.commercial.project.category', string='Project')
-    partner_id = fields.Many2one('res.partner', string='Customer')
+    partner_id = fields.Many2one(
+        'res.partner', string='Customer',
+        domain=lambda self: self._get_restricted_partner_domain(
+            [('partner_type_hhs', 'in', ['customer', 'both']), ('sub_partner_type', 'in', ['crm_lead', 'project'])]
+        ))
     state = fields.Selection([
         ('draft', 'New'),
         ('approved', 'Approved'),
@@ -155,7 +159,9 @@ class ProjectLeadsReportWizard(models.TransientModel):
         if self.project_category_id:
             domain.append(('project_category_id', '=', self.project_category_id.id))
         if self.partner_id:
-            domain.append(('partner_id', '=', self.partner_id.id))
+            # Lead-type records keep their customer only in existing_partner_id
+            domain += ['|', ('partner_id', '=', self.partner_id.id),
+                       ('existing_partner_id', '=', self.partner_id.id)]
         return domain
 
     def action_export_excel(self):

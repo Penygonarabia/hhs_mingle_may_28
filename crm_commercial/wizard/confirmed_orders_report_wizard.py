@@ -10,14 +10,18 @@ from odoo.exceptions import UserError, ValidationError
 
 class ConfirmedOrdersReportWizard(models.TransientModel):
     _name = 'crm.commercial.confirmed.orders.wizard'
+    _inherit = 'crm.commercial.report.region.mixin'
     _description = 'Confirmed Booked Projects Report Wizard'
 
     date_from = fields.Date(string='From Date', required=True,
                             default=lambda self: fields.Date.today().replace(day=1))
     date_to = fields.Date(string='To Date', required=True, default=fields.Date.context_today)
-    region_id = fields.Many2one('res.region', string='Region')
     project_category_id = fields.Many2one('crm.commercial.project.category', string='Project')
-    partner_id = fields.Many2one('res.partner', string='Customer')
+    partner_id = fields.Many2one(
+        'res.partner', string='Customer',
+        domain=lambda self: self._get_restricted_partner_domain(
+            [('partner_type_hhs', 'in', ['customer', 'both']), ('sub_partner_type', 'in', ['crm_lead', 'project'])]
+        ))
     state = fields.Selection([
         ('confirmed', 'Confirmed'),
         ('partially_delivered', 'Partially Delivered'),

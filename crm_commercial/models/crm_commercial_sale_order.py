@@ -2,6 +2,7 @@
 from datetime import datetime
 from odoo import fields, models, api, _
 from odoo.osv import expression
+from lxml import etree
 from odoo.exceptions import ValidationError
 
 
@@ -40,6 +41,16 @@ class CrmCommercialSaleOrder(models.Model):
     to_name = fields.Char(string='To', readonly=True)
     email = fields.Char(string='Email', readonly=True)
     phone = fields.Char(string='Phone', readonly=True)
+
+    @api.model
+    def get_view(self, view_id=None, view_type='form', **options):
+        res = super().get_view(view_id=view_id, view_type=view_type, **options)
+        if view_type == 'form' and res.get('arch'):
+            doc = etree.fromstring(res['arch'])
+            for node in doc.xpath("//page[@name='items_tab']//field[@name='product_id']"):
+                node.set('context', "{'crm_commercial_code': True}")
+            res['arch'] = etree.tostring(doc, encoding='unicode')
+        return res
 
     # 20261121 Gokul Region
     def _auto_init(self):

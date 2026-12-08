@@ -120,11 +120,11 @@ class ProductProduct(models.Model):
 
     def name_get(self):
         if self.env.context.get('crm_commercial_code'):
-            return [(rec.id, rec.default_code) for rec in self]
+            return [(rec.id, rec.default_code or rec.name) for rec in self]
         return super().name_get()
 
     def _compute_display_name(self):
         super()._compute_display_name()
         if self.env.context.get('crm_commercial_code'):
             for rec in self:
-                rec.display_name = rec.default_code
+                rec.display_name = rec.default_code or rec.name

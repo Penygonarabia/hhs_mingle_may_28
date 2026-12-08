@@ -109,7 +109,8 @@
                                     <field name="product_group_id" string="Category" readonly="1"
                                            context="{'show_code_only': True}" column_invisible="1"/>
                                     <field name="product_category_id" string="Group" readonly="1"/>
-                                    <field name="product_id" string="Part No / Product" readonly="1"/>
+                                    <field name="product_id" string="Part No / Product" readonly="1"
+                                           context="{'crm_commercial_code': True}"/>
                                     <field name="name" string="Description" optional="show" readonly="1"/>
                                     <field name="qty" string="Ordered Qty" readonly="1"/>
                                     <button name="action_open_deliver_wizard" type="object"

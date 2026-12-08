@@ -1,12 +1,13 @@
 # -*- coding: utf-8 -*-
 from datetime import datetime, timedelta
+from lxml import etree
 from odoo import fields, models, api, _
 from odoo.osv import expression
-from lxml import etree
 from odoo.exceptions import ValidationError
 import re
 import logging
 from odoo.exceptions import UserError, ValidationError
+
 
 APPROVAL_SUMMARY = 'Quotation approval required'
 
@@ -88,12 +89,14 @@ class CrmCommercialQuotation(models.Model):
             dom = expression.AND([
                 dom,
                 [
-                    "|", "|", "|", "|",
+                    "|", "|", "|", "|", "|", "|",
                     ("assigned_id", "=", user.id),
                     ("assigned_id.reporting_manager_id", "=", user.id),
                     ("create_uid", "=", user.id),
                     ("user_ids", "in", [user.id]),
                     ("group_ids", "in", user.groups_id.ids),
+                    ("rejected_user_id", "=", user.id),
+                    ("approved_user_ids", "in", [user.id]),
                 ],
             ])
         return dom
@@ -109,22 +112,6 @@ class CrmCommercialQuotation(models.Model):
             if not is_id_search:
                 domain = expression.AND([region_city_dom, list(domain)])
         return super()._search(domain, offset=offset, limit=limit, order=order)
-
-    @api.model
-    def get_view(self, view_id=None, view_type="form", **options):
-        res = super().get_view(view_id=view_id, view_type=view_type, **options)
-        if view_type == "form" and res.get("arch"):
-            doc = etree.fromstring(res["arch"])
-            user_region_id = self.env.user.crm_commercial_region_id.id
-            region_expr = f"region_id or {user_region_id}" if user_region_id else "region_id"
-            city_domain = f"[('country_id', '=?', country_id), ('region_id', '=?', {region_expr})]"
-            district_domain = f"[('city_id', '=?', city_id), ('city_id.region_id', '=?', {region_expr})]"
-            for node in doc.xpath("//field[@name='city_id']"):
-                node.set("domain", city_domain)
-            for node in doc.xpath("//field[@name='district']"):
-                node.set("domain", district_domain)
-            res["arch"] = etree.tostring(doc, encoding="unicode")
-        return res
 
     # 20261121 Gokul Region
     @api.model
@@ -269,6 +256,22 @@ class CrmCommercialQuotation(models.Model):
         if user.is_salesman:
             return user.id
         return False
+
+    @api.model
+    def get_view(self, view_id=None, view_type="form", **options):
+        res = super().get_view(view_id=view_id, view_type=view_type, **options)
+        if view_type == "form" and res.get("arch"):
+            doc = etree.fromstring(res["arch"])
+            user_region_id = self.env.user.crm_commercial_region_id.id
+            region_expr = f"region_id or {user_region_id}" if user_region_id else "region_id"
+            city_domain = f"[('country_id', '=?', country_id), ('region_id', '=?', {region_expr})]"
+            district_domain = f"[('city_id', '=?', city_id), ('city_id.region_id', '=?', {region_expr})]"
+            for node in doc.xpath("//field[@name='city_id']"):
+                node.set("domain", city_domain)
+            for node in doc.xpath("//field[@name='district']"):
+                node.set("domain", district_domain)
+            res["arch"] = etree.tostring(doc, encoding="unicode")
+        return res
 
     @api.model
     def default_get(self, fields_list):
@@ -2483,6 +2486,74 @@ class CrmCommercialQuotation(models.Model):
                 cat = cat.parent_id
         return list(cat_map.values())
 
+
+    def _pdf_has_content(self, content):
+        """Check if an HTML field has meaningful visible content (not just empty tags)."""
+        if not content:
+            return False
+        content_str = str(content)
+        if "<img" in content_str:
+            return True
+        cleaned = re.sub(r"<[^>]*>", "", content_str)
+        cleaned = cleaned.replace("&nbsp;", " ").replace("\xa0", " ").strip()
+        return bool(cleaned)
+
+    def _pdf_needs_heading(self, content, term_type):
+        """Determine if a heading is needed above the term content."""
+        if not content:
+            return False
+        text = re.sub(r"<[^>]*>", "", str(content)).strip().lower()
+        if term_type == "payment":
+            return "payment" not in text[:50]
+        elif term_type == "warranty":
+            return "warranty" not in text[:50]
+        return True
+
+    def _get_pdf_feature_sections(self):
+        """Return sections of features and highlights based on categories in lines."""
+        self.ensure_one()
+        sections = []
+        seen_cats = set()
+
+        for line in self.line_ids:
+            cat = line.product_category_id or (
+                line.product_id.categ_id if line.product_id else False
+            )
+            while cat:
+                if (
+                    cat.id not in seen_cats
+                    and cat.enable_salient_features_pdf
+                    and cat.salient_features_content
+                    and self._pdf_has_content(cat.salient_features_content)
+                ):
+                    seen_cats.add(cat.id)
+                    sections.append({
+                        "name": cat.name or "",
+                        "content": cat.salient_features_content,
+                    })
+                cat = cat.parent_id
+
+        # Fallback to salient_features_tab if no category features were found
+        if not sections and self.salient_features_tab and self._pdf_has_content(self.salient_features_tab):
+            sections.append({
+                "name": "",
+                "content": self.salient_features_tab,
+            })
+
+        return sections
+
+    def _pdf_keep_headings(self, content):
+        """Format HTML content for PDF rendering and prevent orphaned headings."""
+        if not content:
+            return Markup("")
+        html = re.sub(
+            r'(<h[1-6][^>]*>.*?</h[1-6]>)',
+            r'<div class="o_keep">\1</div>',
+            str(content),
+            flags=re.DOTALL | re.IGNORECASE,
+        )
+        return Markup(html)
+
     def action_open_import_material_list(self):
         return {
             "type": "ir.actions.act_window",
@@ -2737,7 +2808,7 @@ class CrmCommercialQuotation(models.Model):
                     {
                         "order_id": so.id,
                         "quotation_line_id": line.id,
-                        "name": line.name or line.product_id.display_name,
+                        "name": line.name or line.product_id.name,
                         "product_group_id": (
                             line.product_group_id.id if line.product_group_id else False
                         ),
@@ -2915,6 +2986,11 @@ class CrmCommercialQuotationLine(models.Model):
         string="Part No / Product",
         index=True,
         domain="[('categ_id', 'child_of', product_category_id)] if product_category_id else []",
+    )
+    unit_tag = fields.Char(
+        string="Tag",
+        related="product_id.unit_tag",
+        readonly=True,
     )
     is_warehouse_readonly = fields.Boolean(
         compute="_compute_readonly_fields",
