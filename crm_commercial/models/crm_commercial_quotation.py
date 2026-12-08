@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta
 from odoo import fields, models, api, _
 from odoo.osv import expression
+from lxml import etree
 from odoo.exceptions import ValidationError
 import re
 import logging
@@ -108,6 +109,22 @@ class CrmCommercialQuotation(models.Model):
             if not is_id_search:
                 domain = expression.AND([region_city_dom, list(domain)])
         return super()._search(domain, offset=offset, limit=limit, order=order)
+
+    @api.model
+    def get_view(self, view_id=None, view_type="form", **options):
+        res = super().get_view(view_id=view_id, view_type=view_type, **options)
+        if view_type == "form" and res.get("arch"):
+            doc = etree.fromstring(res["arch"])
+            user_region_id = self.env.user.crm_commercial_region_id.id
+            region_expr = f"region_id or {user_region_id}" if user_region_id else "region_id"
+            city_domain = f"[('country_id', '=?', country_id), ('region_id', '=?', {region_expr})]"
+            district_domain = f"[('city_id', '=?', city_id), ('city_id.region_id', '=?', {region_expr})]"
+            for node in doc.xpath("//field[@name='city_id']"):
+                node.set("domain", city_domain)
+            for node in doc.xpath("//field[@name='district']"):
+                node.set("domain", district_domain)
+            res["arch"] = etree.tostring(doc, encoding="unicode")
+        return res
 
     # 20261121 Gokul Region
     @api.model
