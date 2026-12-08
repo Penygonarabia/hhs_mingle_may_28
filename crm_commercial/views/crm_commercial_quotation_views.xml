@@ -229,10 +229,11 @@
                             <field name="street2" string="Street 2"
                                    readonly="is_warehouse_readonly"/>
                             <field name="city_id" string="City"
-                                   domain="[('country_id', '=', country_id)]"
+                                   domain="[('country_id', '=?', country_id), ('region_id', '=?', region_id)]"
                                    options="{'no_create': True, 'no_edit': True, 'no_open': True}"
                                    readonly="is_warehouse_readonly"/>
                             <field name="district" string="District"
+                                   domain="[('city_id', '=?', city_id), ('city_id.region_id', '=?', region_id)]"
                                    options="{'no_create': True, 'no_edit': True, 'no_open': True}"
                                    readonly="is_warehouse_readonly"/>
                             <field name="city" invisible="1"/>

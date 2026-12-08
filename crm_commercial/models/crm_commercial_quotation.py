@@ -272,6 +272,9 @@ class CrmCommercialQuotation(models.Model):
             default_country = self._default_country_id()
             if default_country:
                 res["country_id"] = default_country.id
+        if "region_id" in fields_list and not res.get("region_id"):
+            if self.env.user.crm_commercial_region_id:
+                res["region_id"] = self.env.user.crm_commercial_region_id.id
         return res
 
     capacity = fields.Char(string="Capacity")
@@ -533,7 +536,12 @@ class CrmCommercialQuotation(models.Model):
                 partner.customer_city_id.name if partner.customer_city_id else ""
             )
             self.district = partner.district_id or False
-            self.region_id = partner.region_id or False
+            self.region_id = (
+                partner.region_id
+                or self.region_id
+                or self.env.user.crm_commercial_region_id
+                or False
+            )
             self.state_id = partner.state_id or False
             self.country_id = partner.country_id or self.country_id or self._default_country_id()
             return {
@@ -588,7 +596,7 @@ class CrmCommercialQuotation(models.Model):
             self.city = lead.city
             self.state_id = lead.state_id
             self.district = lead.district
-            self.region_id = lead.region_id
+            self.region_id = lead.region_id or self.env.user.crm_commercial_region_id or False
             self.country_id = lead.country_id or self._default_country_id()
             self.zip = lead.zip
             if lead.warehouse_id:
@@ -620,7 +628,7 @@ class CrmCommercialQuotation(models.Model):
             self.city = False
             self.state_id = False
             self.district = False
-            self.region_id = False
+            self.region_id = self.env.user.crm_commercial_region_id or False
             self.country_id = self._default_country_id()
             self.zip = False
             if not self.warehouse_id:
@@ -721,7 +729,7 @@ class CrmCommercialQuotation(models.Model):
         self.city = False
         self.state_id = False
         self.district = False
-        self.region_id = False
+        self.region_id = self.env.user.crm_commercial_region_id or False
         self.country_id = self._default_country_id()
 
         # Do NOT clear warehouse_id; keep what the user selected or fallback to default.
@@ -804,7 +812,7 @@ class CrmCommercialQuotation(models.Model):
     city_id = fields.Many2one(
         "res.city",
         string="City",
-        domain="[('country_id', '=', country_id)]",
+        domain="[('country_id', '=?', country_id), ('region_id', '=?', region_id)]",
         required=True,
     )
     city = fields.Char(string="City Name")
@@ -817,7 +825,7 @@ class CrmCommercialQuotation(models.Model):
     district = fields.Many2one(
         "res.state.district",
         string="District",
-        domain="[('city_id', '=', city_id)]",
+        domain="[('city_id', '=?', city_id), ('city_id.region_id', '=?', region_id)]",
         required=True,
     )
     # region_id = fields.Many2one("res.region", string="Region", required=True)
@@ -836,14 +844,51 @@ class CrmCommercialQuotation(models.Model):
         """Return the list Excel report action (list columns + costing & margin) for these quotations."""
         return self.env.ref('crm_commercial.action_report_quotation_list_xlsx').report_action(self)
 
+    @api.onchange("region_id")
+    def _onchange_region_id(self):
+        if (
+            self.region_id
+            and self.city_id
+            and self.city_id.region_id
+            and self.city_id.region_id != self.region_id
+        ):
+            self.city_id = False
+            self.city = False
+            self.district = False
+            self.state_id = False
+        elif (
+            self.region_id
+            and self.district
+            and self.district.city_id
+            and self.district.city_id.region_id
+            and self.district.city_id.region_id != self.region_id
+        ):
+            self.district = False
+
     @api.onchange("city_id")
     def _onchange_city_id(self):
         if self.city_id:
             self.city = self.city_id.name
             if self.city_id.state_id:
                 self.state_id = self.city_id.state_id
+            if self.city_id.region_id:
                 self.region_id = self.city_id.region_id
+            if self.district and self.district.city_id != self.city_id:
+                self.district = False
             city_wc = self._get_city_work_center(self.city_id)
+            if city_wc:
+                self.work_center_id = city_wc
+
+    @api.onchange("district")
+    def _onchange_district_id(self):
+        if self.district and self.district.city_id and not self.city_id:
+            self.city_id = self.district.city_id
+            self.city = self.district.city_id.name
+            if self.district.city_id.state_id:
+                self.state_id = self.district.city_id.state_id
+            if self.district.city_id.region_id:
+                self.region_id = self.district.city_id.region_id
+            city_wc = self._get_city_work_center(self.district.city_id)
             if city_wc:
                 self.work_center_id = city_wc
 
@@ -2524,7 +2569,7 @@ class CrmCommercialQuotation(models.Model):
                 "default_city_id": False,
                 "default_city": False,
                 "default_district": False,
-                "default_region_id": False,
+                "default_region_id": self.env.user.crm_commercial_region_id.id or False,
                 "default_state_id": False,
                 "default_country_id": country_rec.id if country_rec else False,
                 "default_zip": False,

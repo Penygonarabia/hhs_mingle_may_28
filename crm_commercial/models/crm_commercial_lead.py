@@ -328,8 +328,10 @@ class CrmCommercialLead(models.Model):
             self.street = False
             self.street2 = False
             self.city_id = False
+            self.city = False
             self.state_id = False
-            self.region_id = False
+            self.district = False
+            self.region_id = self.env.user.crm_commercial_region_id or False
             # self.country_id = False
             self.zip = False
             self.custom_partner = False
@@ -393,7 +395,12 @@ class CrmCommercialLead(models.Model):
             if city_wc:
                 self.work_center_id = city_wc
             self.state_id = self.partner_id.state_id
-            self.region_id = self.partner_id.region_id
+            self.region_id = (
+                self.partner_id.region_id
+                or self.region_id
+                or self.env.user.crm_commercial_region_id
+                or False
+            )
             self.country_id = self.partner_id.country_id
             self.zip = self.partner_id.zip
             if hasattr(self.partner_id, "district_id") and self.partner_id.district_id:
@@ -492,7 +499,12 @@ class CrmCommercialLead(models.Model):
                 if city_wc:
                     self.work_center_id = city_wc
                 self.state_id = partner.state_id
-                self.region_id = partner.region_id
+                self.region_id = (
+                    partner.region_id
+                    or self.region_id
+                    or self.env.user.crm_commercial_region_id
+                    or False
+                )
                 self.country_id = partner.country_id
                 self.zip = partner.zip
                 if hasattr(partner, "district_id") and partner.district_id:
@@ -792,7 +804,7 @@ class CrmCommercialLead(models.Model):
     district = fields.Many2one(
         "res.state.district",
         string="District",
-        domain="[('city_id', '=', city_id)]",
+        domain="[('city_id', '=?', city_id), ('city_id.region_id', '=?', region_id)]",
         required=True,
     )
     #20261121 GOkul Region
@@ -807,17 +819,26 @@ class CrmCommercialLead(models.Model):
     )
     zip = fields.Char(string="Zip Code",required=True)
 
-    # @api.onchange("region_id")
-    # def _onchange_region_id(self):
-    #     if (
-    #         self.region_id
-    #         and self.city_id
-    #         and self.city_id.region_id
-    #         and self.city_id.region_id != self.region_id
-    #     ):
-    #         self.city_id = False
-    #         self.city = False
-    #         self.district = False
+    @api.onchange("region_id")
+    def _onchange_region_id(self):
+        if (
+            self.region_id
+            and self.city_id
+            and self.city_id.region_id
+            and self.city_id.region_id != self.region_id
+        ):
+            self.city_id = False
+            self.city = False
+            self.district = False
+            self.state_id = False
+        elif (
+            self.region_id
+            and self.district
+            and self.district.city_id
+            and self.district.city_id.region_id
+            and self.district.city_id.region_id != self.region_id
+        ):
+            self.district = False
 
     # added in vengatesh sep 22 2026
     @api.onchange("city_id")
@@ -826,8 +847,24 @@ class CrmCommercialLead(models.Model):
             self.city = self.city_id.name
             self.state_id = self.city_id.state_id
             # self.country_id = self.city_id.country_id
-            self.region_id = self.city_id.region_id
+            if self.city_id.region_id:
+                self.region_id = self.city_id.region_id
+            if self.district and self.district.city_id != self.city_id:
+                self.district = False
             city_wc = self._get_city_work_center(self.city_id)
+            if city_wc:
+                self.work_center_id = city_wc
+
+    @api.onchange("district")
+    def _onchange_district_id(self):
+        if self.district and self.district.city_id and not self.city_id:
+            self.city_id = self.district.city_id
+            self.city = self.district.city_id.name
+            if self.district.city_id.state_id:
+                self.state_id = self.district.city_id.state_id
+            if self.district.city_id.region_id:
+                self.region_id = self.district.city_id.region_id
+            city_wc = self._get_city_work_center(self.district.city_id)
             if city_wc:
                 self.work_center_id = city_wc
 
