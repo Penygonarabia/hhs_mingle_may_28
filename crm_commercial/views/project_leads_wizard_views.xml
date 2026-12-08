@@ -13,6 +13,7 @@
                     </group>
                     <group>
                         <field name="project_category_id" options="{'no_create': True}"/>
+                        <field name="restrict_customer_salesman_id" invisible="1"/>
                         <field name="partner_id" options="{'no_create': True}"
                                domain="[('partner_type_hhs', 'in', ['customer', 'both']), ('sub_partner_type', 'in', ['crm_lead', 'project']), ('user_id', '=', restrict_customer_salesman_id)] if restrict_customer_salesman_id else [('partner_type_hhs', 'in', ['customer', 'both']), ('sub_partner_type', 'in', ['crm_lead', 'project'])]"/>
                         <field name="state"/>
