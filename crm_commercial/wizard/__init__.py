@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from . import report_region_mixin
 from . import import_non_stock_wizard
 from . import import_material_list_wizard
 from . import expiry_extension_wizard
