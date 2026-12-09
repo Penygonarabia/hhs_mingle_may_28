@@ -80,8 +80,8 @@
                         </group>
                         <group>
                             <field name="state_id" readonly="1"/>
-                            <field name="region_id" readonly="1"/>
                             <field name="zip" readonly="1"/>
+                            <field name="region_id" readonly="1"/>
                             <field name="country_id" readonly="1"/>
                         </group>
                     </group>

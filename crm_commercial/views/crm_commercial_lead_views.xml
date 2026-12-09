@@ -78,7 +78,7 @@
                                    readonly="state in ['converted', 'approved']"/>
                             <field name="work_center_id" options="{'no_open': True, 'no_create': True}"
                                    readonly="state in ['converted', 'approved']" invisible="1"/>
-                            <field name="name" placeholder="Project Name..." required='1'/>
+                            <field name="name" placeholder="Project Name..." required='1' readonly="state in ['converted', 'approved']"/>
                             <field name="warehouse_ids" widget="many2many_tags" invisible="1"
                                    readonly="state in ['converted', 'approved']"/>
                             <field name="project_category_id" readonly="state in ['converted', 'approved']"/>
@@ -101,7 +101,6 @@
                             <field name="is_customer_type" invisible="1" readonly="state in ['converted', 'approved']"/>
                             <field name="restrict_customer_salesman_id" invisible="1"/>
                             <field name="partner_id" invisible="not is_customer_type"
-                                   domain="[('partner_type_hhs', 'in', ['customer', 'both']), ('sub_partner_type', 'in', ['crm_lead', 'project']), ('user_id', '=', restrict_customer_salesman_id)] if restrict_customer_salesman_id else [('partner_type_hhs', 'in', ['customer', 'both']), ('sub_partner_type', 'in', ['crm_lead', 'project'])]"
                                    context="{'default_partner_type_hhs': 'customer', 'default_sub_partner_type': 'crm_lead'}"
                                    readonly="state in ['converted', 'approved']"/>
                             <field name="custom_partner" invisible="is_customer_type"
@@ -149,8 +148,8 @@
                             <!--                            </div>-->
                         </group>
                         <group>
-                            <field name="company_name"/>
-                            <field name="phone_number"/>
+                            <field name="company_name" readonly="state in ['converted', 'approved']"/>
+                            <field name="phone_number" readonly="state in ['converted', 'approved']"/>
                             <field name="description" nolabel="0" colspan="2"
                                    placeholder="Enter detailed lead notes and scope of work..."
                                    readonly="state in ['converted', 'approved']"/>
@@ -158,7 +157,7 @@
                             <!--                            <field name="probability" readonly="state in ['converted', 'approved']"/>-->
                             <!--                            <field name="expected_confirmation_date" readonly="state in ['converted', 'approved']"/>-->
                             <!--                            <field name="website" readonly="state in ['converted', 'approved']" invisible="1"/>-->
-                            <field name="tag_ids" widget="many2many_tags"/>
+                            <field name="tag_ids" widget="many2many_tags" readonly="state in ['converted', 'approved']"/>
                             <!--                            <field name="source_id" readonly="state in ['converted', 'approved']"/>-->
                             <!--                            <field name="assigned_id" readonly="state in ['converted', 'approved']"/>-->
                         </group>
@@ -175,7 +174,10 @@
                         <field name="state_id" string="State" domain="[('country_id', '=', country_id)]"
                                readonly="state in ['converted', 'approved']"/>
                         <field name="zip" string="Zip Code" readonly="state in ['converted', 'approved']"/>
-                        <field name="region_id" string="Region" readonly="state in ['converted', 'approved']"/>
+                        <field name="region_id" string="Region"
+                               options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                               force_save="1"
+                               readonly="state in ['converted', 'approved']"/>
                         <field name="country_id" string="Country" readonly="state in ['converted', 'approved']"/>
                         <field name="city" invisible="1"/>
                     </group>

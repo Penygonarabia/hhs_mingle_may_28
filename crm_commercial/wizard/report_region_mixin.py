@@ -27,13 +27,19 @@ class ReportRegionMixin(models.AbstractModel):
 
     @api.model
     def _default_restrict_customer_salesman_id(self):
-        if self.env['res.config.settings']._is_customer_restricted_by_salesman():
+        if (
+            self.env['res.config.settings']._is_customer_restricted_by_salesman()
+            and self.env.user.is_salesman
+        ):
             return self.env.user.id
         return False
 
     @api.depends_context('uid')
     def _compute_restrict_customer_salesman_id(self):
-        restricted = self.env['res.config.settings']._is_customer_restricted_by_salesman()
+        restricted = (
+            self.env['res.config.settings']._is_customer_restricted_by_salesman()
+            and self.env.user.is_salesman
+        )
         for wizard in self:
             wizard.restrict_customer_salesman_id = self.env.user.id if restricted else False
 
@@ -53,7 +59,10 @@ class ReportRegionMixin(models.AbstractModel):
     @api.model
     def _get_restricted_partner_domain(self, base_domain):
         domain = list(base_domain)
-        if self.env['res.config.settings']._is_customer_restricted_by_salesman():
+        if (
+            self.env['res.config.settings']._is_customer_restricted_by_salesman()
+            and self.env.user.is_salesman
+        ):
             domain.append(('user_id', '=', self.env.user.id))
         return domain
 

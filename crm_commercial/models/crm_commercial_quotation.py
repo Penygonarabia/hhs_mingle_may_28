@@ -270,6 +270,13 @@ class CrmCommercialQuotation(models.Model):
                 node.set("domain", city_domain)
             for node in doc.xpath("//field[@name='district']"):
                 node.set("domain", district_domain)
+            for node in doc.xpath("//field[@name='region_id']"):
+                node.set("force_save", "1")
+                if user_region_id:
+                    node.set("domain", f"[('id', '=', {user_region_id})]")
+                    node.set("readonly", "1")
+                else:
+                    node.set("domain", "[]")
             res["arch"] = etree.tostring(doc, encoding="unicode")
         return res
 
@@ -556,10 +563,11 @@ class CrmCommercialQuotation(models.Model):
                 partner.customer_city_id.name if partner.customer_city_id else ""
             )
             self.district = partner.district_id or False
+            user_region = self.env.user.crm_commercial_region_id
             self.region_id = (
-                partner.region_id
+                user_region
+                or partner.region_id
                 or self.region_id
-                or self.env.user.crm_commercial_region_id
                 or False
             )
             self.state_id = partner.state_id or False
@@ -616,7 +624,11 @@ class CrmCommercialQuotation(models.Model):
             self.city = lead.city
             self.state_id = lead.state_id
             self.district = lead.district
-            self.region_id = lead.region_id or self.env.user.crm_commercial_region_id or False
+            self.region_id = (
+                self.env.user.crm_commercial_region_id
+                or lead.region_id
+                or False
+            )
             self.country_id = lead.country_id or self._default_country_id()
             self.zip = lead.zip
             if lead.warehouse_id:
@@ -781,7 +793,7 @@ class CrmCommercialQuotation(models.Model):
     @api.model
     def _default_restrict_customer_salesman_id(self):
         if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
-            return self._default_assigned_id() or self.env.user.id
+            return self._default_assigned_id()
         return False
 
     @api.depends("assigned_id")
@@ -789,14 +801,25 @@ class CrmCommercialQuotation(models.Model):
     def _compute_restrict_customer_salesman_id(self):
         restricted = self.env["res.config.settings"]._is_customer_restricted_by_salesman()
         for rec in self:
-            rec.restrict_customer_salesman_id = (
-                (rec.assigned_id or self.env.user).id if restricted else False
-            )
+            if not restricted:
+                rec.restrict_customer_salesman_id = False
+            elif rec.assigned_id:
+                rec.restrict_customer_salesman_id = rec.assigned_id.id
+            elif self.env.user.is_salesman:
+                rec.restrict_customer_salesman_id = self.env.user.id
+            else:
+                rec.restrict_customer_salesman_id = False
 
     @api.model
     def _get_partner_domain(self):
-        domain = [("partner_type_hhs", "in", ["customer", "both"]), ("sub_partner_type", "in", ["crm_lead", "project"])]
-        if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
+        domain = [
+            ("partner_type_hhs", "in", ["customer"]),
+            ("sub_partner_type", "in", ["crm_lead", "project"]),
+        ]
+        if (
+            self.env["res.config.settings"]._is_customer_restricted_by_salesman()
+            and self.env.user.is_salesman
+        ):
             domain.append(("user_id", "=", self.env.user.id))
         return domain
 
@@ -891,7 +914,10 @@ class CrmCommercialQuotation(models.Model):
             self.city = self.city_id.name
             if self.city_id.state_id:
                 self.state_id = self.city_id.state_id
-            if self.city_id.region_id:
+            user_region = self.env.user.crm_commercial_region_id
+            if user_region:
+                self.region_id = user_region
+            elif self.city_id.region_id:
                 self.region_id = self.city_id.region_id
             if self.district and self.district.city_id != self.city_id:
                 self.district = False
@@ -906,7 +932,10 @@ class CrmCommercialQuotation(models.Model):
             self.city = self.district.city_id.name
             if self.district.city_id.state_id:
                 self.state_id = self.district.city_id.state_id
-            if self.district.city_id.region_id:
+            user_region = self.env.user.crm_commercial_region_id
+            if user_region:
+                self.region_id = user_region
+            elif self.district.city_id.region_id:
                 self.region_id = self.district.city_id.region_id
             city_wc = self._get_city_work_center(self.district.city_id)
             if city_wc:
@@ -1932,7 +1961,14 @@ class CrmCommercialQuotation(models.Model):
         footer = ICP.get_param("crm_commercial.terms_footer_notes", default="")
         combined_settings = (header or "") + (paragraph or "") + (footer or "")
 
+        user_region = (
+            self.env.user.crm_commercial_region_id
+            if not self.env.su and not self.env.context.get("ignore_region_filter")
+            else False
+        )
         for vals in vals_list:
+            if user_region:
+                vals["region_id"] = user_region.id
             if vals.get("dsi_type") in ("zero", "original"):
                 vals["dsi_percent"] = 0.0
 
@@ -2041,6 +2077,13 @@ class CrmCommercialQuotation(models.Model):
             rec.partner_id.write(partner_vals)
 
     def write(self, vals):
+        if (
+            "region_id" in vals
+            and not self.env.su
+            and not self.env.context.get("ignore_region_filter")
+            and self.env.user.crm_commercial_region_id
+        ):
+            vals = dict(vals, region_id=self.env.user.crm_commercial_region_id.id)
         if vals.get("dsi_type") in ("zero", "original"):
             vals["dsi_percent"] = 0.0
         elif "dsi_percent" in vals and "dsi_type" not in vals:
@@ -2987,11 +3030,11 @@ class CrmCommercialQuotationLine(models.Model):
         index=True,
         domain="[('categ_id', 'child_of', product_category_id)] if product_category_id else []",
     )
-    # unit_tag = fields.Char(
-    #     string="Tag",
-    #     related="product_id.unit_tag",
-    #     readonly=True,
-    # )
+    unit_tag = fields.Char(
+        string="Tag",
+        related="product_id.unit_tag",
+        readonly=True,
+    )
     is_warehouse_readonly = fields.Boolean(
         compute="_compute_readonly_fields",
     )

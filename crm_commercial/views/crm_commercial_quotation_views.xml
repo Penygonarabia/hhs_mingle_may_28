@@ -23,6 +23,8 @@
                        decoration-danger="state in ('rejected', 'cancelled', 'expired')"/>
                 <field name="warehouse_id" optional="hide"/>
                 <field name="work_center_id" optional="show"/>
+                <field name="rejected_user_id" optional="hide"/>
+                <field name="reject_reason" optional="hide"/>
                 <field name="net_price" sum="Total Net Price" optional="hide"/>
 
             </tree>
@@ -116,6 +118,19 @@
                         <!--                        <h2>-->
                         <!--                            <field name="project_name" placeholder="Project Name..."/>-->
                         <!--                        </h2>-->
+                    </div>
+                    <div class="alert alert-danger mb-3" role="alert" invisible="state != 'rejected'">
+                        <div>
+                            <i class="fa fa-times-circle me-2" title="Rejected"/>
+                            <strong>Quotation Rejected</strong>
+                        </div>
+                        <div class="mt-1">
+                            <span>Rejected By: </span><field name="rejected_user_id" readonly="1" class="d-inline fw-bold me-3"/>
+                            <span>On: </span><field name="reject_date" readonly="1" class="d-inline"/>
+                        </div>
+                        <div class="mt-1" invisible="not reject_reason">
+                            <span>Reason: </span><field name="reject_reason" readonly="1" class="d-inline"/>
+                        </div>
                     </div>
                     <group string="Header Information">
                         <group>
@@ -243,12 +258,13 @@
                                    domain="[('country_id', '=', country_id)]"
                                    options="{'no_open': True}"
                                    readonly="is_warehouse_readonly"/>
-                            <field name="region_id" string="Region"
-                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"
-                                   readonly="is_warehouse_readonly"/>
                             <field name="zip" string="Zip"
                                    readonly="is_warehouse_readonly"
                                    required="1"/>
+                            <field name="region_id" string="Region"
+                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                                   force_save="1"
+                                   readonly="is_warehouse_readonly"/>
                             <field name="country_id" string="Country"
                                    options="{'no_open': True, 'no_create': True}"
                                    readonly="is_warehouse_readonly"/>
@@ -483,13 +499,18 @@
                                            filename="attachment_company_rep_filename"
                                            widget="binary"
                                            readonly="state == 'closed'"/>
-                                    <field name="additional_document_attachment_ids"
-                                           widget="many2many_binary"
-                                           readonly="state == 'closed'"/>
-                                    <field name="additional_documents_description"
-                                           string="Additional Documents Description"
-                                           placeholder="Enter description for additional documents..."
-                                           readonly="state == 'closed'"/>
+                                    <label for="additional_document_attachment_ids" string="Additional Document(s)"/>
+                                    <div>
+                                        <field name="additional_documents_description"
+                                               nolabel="1"
+                                               placeholder="Enter description for additional documents..."
+                                               readonly="state == 'closed'"/>
+                                        <field name="additional_document_attachment_ids"
+                                               nolabel="1"
+                                               widget="many2many_binary"
+                                               class="mt-2 d-block"
+                                               readonly="state == 'closed'"/>
+                                    </div>
                                     <field name="attachment_cr_filename" invisible="1"/>
                                     <field name="attachment_vat_filename" invisible="1"/>
                                     <field name="attachment_national_address_filename" invisible="1"/>
@@ -507,9 +528,9 @@
                                     <field name="group_ids" widget="many2many_tags"/>
                                 </group>
                                 <group invisible="not is_rejected">
-                                    <field name="rejected_user_id"/>
-                                    <field name="reject_date"/>
-                                    <field name="reject_reason"/>
+                                    <field name="rejected_user_id" readonly="1"/>
+                                    <field name="reject_date" readonly="1"/>
+                                    <field name="reject_reason" readonly="1"/>
                                 </group>
                             </group>
                             <field name="approved_line_ids" readonly="1">
@@ -549,6 +570,33 @@
                     <button string="Cancel" special="cancel" class="btn-secondary"/>
                 </footer>
             </form>
+        </field>
+    </record>
+
+    <record id="view_crm_commercial_quotation_search" model="ir.ui.view">
+        <field name="name">crm.commercial.quotation.search</field>
+        <field name="model">crm.commercial.quotation</field>
+        <field name="arch" type="xml">
+            <search string="Search Commercial Quotations">
+                <field name="name"/>
+                <field name="project_name"/>
+                <field name="partner_id"/>
+                <field name="assigned_id"/>
+                <field name="region_id"/>
+                <field name="city_id"/>
+                <filter string="Draft" name="filter_draft" domain="[('state', '=', 'draft')]"/>
+                <filter string="Waiting Approval" name="filter_waiting" domain="[('state', '=', 'waiting')]"/>
+                <filter string="Approved" name="filter_approved" domain="[('state', '=', 'approved')]"/>
+                <filter string="Rejected" name="filter_rejected" domain="[('state', '=', 'rejected')]"/>
+                <filter string="Confirmed" name="filter_confirmed" domain="[('state', '=', 'confirmed')]"/>
+                <separator/>
+                <group expand="0" string="Group By">
+                    <filter string="Status" name="group_by_state" context="{'group_by': 'state'}"/>
+                    <filter string="Assigned Salesman" name="group_by_assigned_id" context="{'group_by': 'assigned_id'}"/>
+                    <filter string="Region" name="group_by_region_id" context="{'group_by': 'region_id'}"/>
+                    <filter string="City" name="group_by_city_id" context="{'group_by': 'city_id'}"/>
+                </group>
+            </search>
         </field>
     </record>
 

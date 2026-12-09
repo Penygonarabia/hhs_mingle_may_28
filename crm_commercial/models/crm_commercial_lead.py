@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 from datetime import datetime
-from odoo import fields, models, api, _
 from lxml import etree
+from odoo import fields, models, api, _
 from odoo.osv import expression
 from odoo.exceptions import ValidationError, UserError
 import re
@@ -24,6 +24,31 @@ class CrmCommercialLead(models.Model):
                 self.env['hhs.project.leads.wizard']._ensure_action_and_menu()
         except Exception:
             pass
+
+    @api.model
+    def get_view(self, view_id=None, view_type="form", **options):
+        res = super().get_view(view_id=view_id, view_type=view_type, **options)
+        if view_type == "form" and res.get("arch"):
+            doc = etree.fromstring(res["arch"])
+            user_region_id = self.env.user.crm_commercial_region_id.id
+            region_expr = f"region_id or {user_region_id}" if user_region_id else "region_id"
+            city_domain = f"[('country_id', '=?', country_id), ('region_id', '=?', {region_expr})]"
+            district_domain = f"[('city_id', '=?', city_id), ('city_id.region_id', '=?', {region_expr})]"
+            for node in doc.xpath("//field[@name='city_id']"):
+                node.set("domain", city_domain)
+            for node in doc.xpath("//field[@name='district']"):
+                node.set("domain", district_domain)
+            for node in doc.xpath("//field[@name='region_id']"):
+                node.set("force_save", "1")
+                if user_region_id:
+                    node.set("domain", f"[('id', '=', {user_region_id})]")
+                    node.set("readonly", "1")
+                else:
+                    node.set("domain", "[]")
+            for node in doc.xpath("//page[@name='dynamic_approval']"):
+                node.set("invisible", "1")
+            res["arch"] = etree.tostring(doc, encoding="unicode")
+        return res
 
     def action_print_leads_xlsx(self):
         """Return the Excel report action for these leads (all rows, with headings)."""
@@ -86,24 +111,6 @@ class CrmCommercialLead(models.Model):
     @api.model
     def _default_warehouse_id(self):
         return self.env.user.crm_commercial_default_warehouse_id.id or False
-
-    @api.model
-    def get_view(self, view_id=None, view_type="form", **options):
-        res = super().get_view(view_id=view_id, view_type=view_type, **options)
-        if view_type == "form" and res.get("arch"):
-            doc = etree.fromstring(res["arch"])
-            user_region_id = self.env.user.crm_commercial_region_id.id
-            region_expr = f"region_id or {user_region_id}" if user_region_id else "region_id"
-            city_domain = f"[('country_id', '=?', country_id), ('region_id', '=?', {region_expr})]"
-            district_domain = f"[('city_id', '=?', city_id), ('city_id.region_id', '=?', {region_expr})]"
-            for node in doc.xpath("//field[@name='city_id']"):
-                node.set("domain", city_domain)
-            for node in doc.xpath("//field[@name='district']"):
-                node.set("domain", district_domain)
-            for node in doc.xpath("//page[@name='dynamic_approval']"):
-                node.set("invisible", "1")
-            res["arch"] = etree.tostring(doc, encoding="unicode")
-        return res
 
     # 20261121 Gokul Region
     @api.model
@@ -201,7 +208,10 @@ class CrmCommercialLead(models.Model):
     # @api.onchange("customer_type_id")
     @api.model
     def _default_restrict_customer_salesman_id(self):
-        if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
+        if (
+            self.env["res.config.settings"]._is_customer_restricted_by_salesman()
+            and self.env.user.is_salesman
+        ):
             return self.env.user.id
         return False
 
@@ -210,17 +220,25 @@ class CrmCommercialLead(models.Model):
     def _compute_restrict_customer_salesman_id(self):
         restricted = self.env["res.config.settings"]._is_customer_restricted_by_salesman()
         for rec in self:
-            rec.restrict_customer_salesman_id = (
-                (rec.assigned_id or self.env.user).id if restricted else False
-            )
+            if not restricted:
+                rec.restrict_customer_salesman_id = False
+            elif rec.assigned_id:
+                rec.restrict_customer_salesman_id = rec.assigned_id.id
+            elif self.env.user.is_salesman:
+                rec.restrict_customer_salesman_id = self.env.user.id
+            else:
+                rec.restrict_customer_salesman_id = False
 
     @api.model
     def _get_partner_domain(self):
         domain = [
-            ("partner_type_hhs", "in", ["customer", "both"]),
+            ("partner_type_hhs", "in", ["customer"]),
             ("sub_partner_type", "in", ["crm_lead", "project"]),
         ]
-        if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
+        if (
+            self.env["res.config.settings"]._is_customer_restricted_by_salesman()
+            and self.env.user.is_salesman
+        ):
             domain.append(("user_id", "=", self.env.user.id))
         return domain
 
@@ -414,10 +432,11 @@ class CrmCommercialLead(models.Model):
             if city_wc:
                 self.work_center_id = city_wc
             self.state_id = self.partner_id.state_id
+            user_region = self.env.user.crm_commercial_region_id
             self.region_id = (
-                self.partner_id.region_id
+                user_region
+                or self.partner_id.region_id
                 or self.region_id
-                or self.env.user.crm_commercial_region_id
                 or False
             )
             self.country_id = self.partner_id.country_id
@@ -469,12 +488,13 @@ class CrmCommercialLead(models.Model):
 
         # Search res.partner for another customer with matching mobile/phone first, then email
         base_domain = [
-            ("partner_type_hhs", "in", ["customer"]),
+            ("partner_type_hhs", "in", ["customer", "both"]),
             ("sub_partner_type", "in", ["crm_lead", "project"]),
         ]
         if self.env["res.config.settings"]._is_customer_restricted_by_salesman():
-            salesman_id = (self.assigned_id or self.env.user).id
-            base_domain.append(("user_id", "=", salesman_id))
+            salesman_id = self.assigned_id.id or (self.env.user.id if self.env.user.is_salesman else False)
+            if salesman_id:
+                base_domain.append(("user_id", "=", salesman_id))
         if self.partner_id:
             base_domain = [("id", "!=", self.partner_id.id)] + base_domain
 
@@ -518,10 +538,11 @@ class CrmCommercialLead(models.Model):
                 if city_wc:
                     self.work_center_id = city_wc
                 self.state_id = partner.state_id
+                user_region = self.env.user.crm_commercial_region_id
                 self.region_id = (
-                    partner.region_id
+                    user_region
+                    or partner.region_id
                     or self.region_id
-                    or self.env.user.crm_commercial_region_id
                     or False
                 )
                 self.country_id = partner.country_id
@@ -866,7 +887,10 @@ class CrmCommercialLead(models.Model):
             self.city = self.city_id.name
             self.state_id = self.city_id.state_id
             # self.country_id = self.city_id.country_id
-            if self.city_id.region_id:
+            user_region = self.env.user.crm_commercial_region_id
+            if user_region:
+                self.region_id = user_region
+            elif self.city_id.region_id:
                 self.region_id = self.city_id.region_id
             if self.district and self.district.city_id != self.city_id:
                 self.district = False
@@ -881,7 +905,10 @@ class CrmCommercialLead(models.Model):
             self.city = self.district.city_id.name
             if self.district.city_id.state_id:
                 self.state_id = self.district.city_id.state_id
-            if self.district.city_id.region_id:
+            user_region = self.env.user.crm_commercial_region_id
+            if user_region:
+                self.region_id = user_region
+            elif self.district.city_id.region_id:
                 self.region_id = self.district.city_id.region_id
             city_wc = self._get_city_work_center(self.district.city_id)
             if city_wc:
@@ -1555,7 +1582,14 @@ class CrmCommercialLead(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
+        user_region = (
+            self.env.user.crm_commercial_region_id
+            if not self.env.su and not self.env.context.get("ignore_region_filter")
+            else False
+        )
         for vals in vals_list:
+            if user_region:
+                vals["region_id"] = user_region.id
             if vals.get("lead_no", _("New")) == _("New"):
                 vals["lead_no"] = self._generate_lead_sequence(vals)
 
@@ -1606,6 +1640,13 @@ class CrmCommercialLead(models.Model):
         return records
 
     def write(self, vals):
+        if (
+            "region_id" in vals
+            and not self.env.su
+            and not self.env.context.get("ignore_region_filter")
+            and self.env.user.crm_commercial_region_id
+        ):
+            vals = dict(vals, region_id=self.env.user.crm_commercial_region_id.id)
         res = super(CrmCommercialLead, self).write(vals)
         if any(
                 field in vals
