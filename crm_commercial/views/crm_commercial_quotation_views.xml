@@ -480,36 +480,36 @@
                                            nolabel="1"
                                            filename="attachment_cr_filename"
                                            widget="binary"
-                                           readonly="state == 'closed'"/>
+                                           readonly="state in ('approved', 'confirmed', 'partially_delivered', 'delivered', 'closed', 'cancelled', 'expired')"/>
                                     <label for="attachment_vat" string="VAT"/>
                                     <field name="attachment_vat"
                                            nolabel="1"
                                            filename="attachment_vat_filename"
                                            widget="binary"
-                                           readonly="state == 'closed'"/>
+                                           readonly="state in ('approved', 'confirmed', 'partially_delivered', 'delivered', 'closed', 'cancelled', 'expired')"/>
                                     <label for="attachment_national_address" string="National Address"/>
                                     <field name="attachment_national_address"
                                            nolabel="1"
                                            filename="attachment_national_address_filename"
                                            widget="binary"
-                                           readonly="state == 'closed'"/>
+                                           readonly="state in ('approved', 'confirmed', 'partially_delivered', 'delivered', 'closed', 'cancelled', 'expired')"/>
                                     <label for="attachment_company_rep" string="Company's Representative"/>
                                     <field name="attachment_company_rep"
                                            nolabel="1"
                                            filename="attachment_company_rep_filename"
                                            widget="binary"
-                                           readonly="state == 'closed'"/>
+                                           readonly="state in ('approved', 'confirmed', 'partially_delivered', 'delivered', 'closed', 'cancelled', 'expired')"/>
                                     <label for="additional_document_attachment_ids" string="Additional Document(s)"/>
                                     <div>
                                         <field name="additional_documents_description"
                                                nolabel="1"
                                                placeholder="Enter description for additional documents..."
-                                               readonly="state == 'closed'"/>
+                                               readonly="state in ('approved', 'confirmed', 'partially_delivered', 'delivered', 'closed', 'cancelled', 'expired')"/>
                                         <field name="additional_document_attachment_ids"
                                                nolabel="1"
                                                widget="many2many_binary"
                                                class="mt-2 d-block"
-                                               readonly="state == 'closed'"/>
+                                               readonly="state in ('approved', 'confirmed', 'partially_delivered', 'delivered', 'closed', 'cancelled', 'expired')"/>
                                     </div>
                                     <field name="attachment_cr_filename" invisible="1"/>
                                     <field name="attachment_vat_filename" invisible="1"/>

@@ -277,9 +277,22 @@ class CrmCommercialQuotation(models.Model):
                     node.set("readonly", "1")
                 else:
                     node.set("domain", "[]")
+            attachment_readonly = (
+                "state in ('approved', 'confirmed', 'partially_delivered', "
+                "'delivered', 'closed', 'cancelled', 'expired')"
+            )
+            for node in doc.xpath("//page[@name='attachments_tab']//field"):
+                if node.get("name") in (
+                        "attachment_cr",
+                        "attachment_vat",
+                        "attachment_national_address",
+                        "attachment_company_rep",
+                        "additional_documents_description",
+                        "additional_document_attachment_ids",
+                ):
+                    node.set("readonly", attachment_readonly)
             res["arch"] = etree.tostring(doc, encoding="unicode")
         return res
-
     @api.model
     def default_get(self, fields_list):
         res = super(CrmCommercialQuotation, self).default_get(fields_list)

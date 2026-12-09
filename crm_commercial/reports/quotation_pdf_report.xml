@@ -17,16 +17,16 @@
     </record>
 
     <!-- Standard Report Action -->
-<!--    <record id="action_report_crm_commercial_quotation_pdf" model="ir.actions.report">-->
-<!--        <field name="name">Commercial Quotation PDF</field>-->
-<!--        <field name="model">crm.commercial.quotation</field>-->
-<!--        <field name="report_type">qweb-pdf</field>-->
-<!--        <field name="report_name">crm_commercial.report_quotation_pdf_template</field>-->
-<!--        <field name="report_file">crm_commercial.report_quotation_pdf_template</field>-->
-<!--        <field name="paperformat_id" ref="crm_commercial.paperformat_crm_commercial_quotation_pdf"/>-->
-<!--        <field name="binding_model_id" ref="model_crm_commercial_quotation"/>-->
-<!--        <field name="binding_type">report</field>-->
-<!--    </record>-->
+    <!--    <record id="action_report_crm_commercial_quotation_pdf" model="ir.actions.report">-->
+    <!--        <field name="name">Commercial Quotation PDF</field>-->
+    <!--        <field name="model">crm.commercial.quotation</field>-->
+    <!--        <field name="report_type">qweb-pdf</field>-->
+    <!--        <field name="report_name">crm_commercial.report_quotation_pdf_template</field>-->
+    <!--        <field name="report_file">crm_commercial.report_quotation_pdf_template</field>-->
+    <!--        <field name="paperformat_id" ref="crm_commercial.paperformat_crm_commercial_quotation_pdf"/>-->
+    <!--        <field name="binding_model_id" ref="model_crm_commercial_quotation"/>-->
+    <!--        <field name="binding_type">report</field>-->
+    <!--    </record>-->
 
     <!-- Separate PDF Option: Midea Commercial Proposal PDF -->
     <record id="action_report_midea_proposal_pdf" model="ir.actions.report">
@@ -35,6 +35,7 @@
         <field name="report_type">qweb-pdf</field>
         <field name="report_name">crm_commercial.report_quotation_pdf_template</field>
         <field name="report_file">crm_commercial.report_quotation_pdf_template</field>
+        <field name="print_report_name">'%s.pdf' % (object.name or 'Quotation')</field>
         <field name="paperformat_id" ref="crm_commercial.paperformat_crm_commercial_quotation_pdf"/>
         <field name="binding_model_id" ref="model_crm_commercial_quotation"/>
         <field name="binding_type">report</field>
@@ -44,21 +45,24 @@
     <template id="report_quotation_pdf_template">
         <t t-call="web.html_container">
             <t t-foreach="docs" t-as="doc">
-                <div class="article web.minimal_layout" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id" style="font-family: Arial, Helvetica, sans-serif;">
-                    
+                <div class="article web.minimal_layout" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id"
+                     style="font-family: Arial, Helvetica, sans-serif;">
+
                     <t t-set="cat_details" t-value="doc._get_pdf_category_details()"/>
                     <t t-set="feature_cats" t-value="[c for c in cat_details if c.get('salient_features')]"/>
                     <t t-set="total_pages" t-value="3 + len(feature_cats)"/>
 
                     <!-- PAGE 1: COVER PAGE / FIRST PAGE -->
-                    <div class="page" style="page-break-after: always; position: relative; height: 297mm; min-height: 297mm; padding: 0; margin: 0;">
-                        
+                    <div class="page"
+                         style="page-break-after: always; position: relative; height: 297mm; min-height: 297mm; padding: 0; margin: 0;">
+
                         <!-- Background Cover Template Image (Bleed added to fix wkhtmltopdf fractional rounding gaps) -->
-                        <img src="/crm_commercial/static/src/img/midea_cover_page.jpg" style="position: absolute; top: -2mm; left: -2mm; width: 214mm; height: 301mm; z-index: 1;"/>
+                        <img src="/crm_commercial/static/src/img/midea_cover_page.jpg"
+                             style="position: absolute; top: -2mm; left: -2mm; width: 214mm; height: 301mm; z-index: 1;"/>
 
                         <!-- Overlaid Dynamic Metadata Fields -->
                         <div style="position: absolute; top: -2mm; left: -2mm; width: 214mm; height: 301mm; z-index: 2; font-family: Arial, sans-serif; color: #00a7b5; font-weight: normal; font-size: 14px; line-height: 1;">
-                            
+
                             <!-- PROJECT -->
                             <div style="position: absolute; top: 33.4%; left: 23.0%; white-space: nowrap;">
                                 <t t-esc="doc.project_name"/>
@@ -90,64 +94,124 @@
 
 
                     <!-- PAGE 2: QUOTATION SUMMARY TABLE (DATA FROM SCREEN) -->
-                    <div class="page" style="page-break-after: always; position: relative; height: 297mm; min-height: 297mm; padding: 0 8mm; margin: 0;">
-                        
+                    <div class="page"
+                         style="page-break-after: always; position: relative; height: 297mm; min-height: 297mm; padding: 0 8mm; margin: 0;">
+
                         <!-- Extracted Header Image Banner (Positioned UP at top edge) -->
                         <div style="margin-top: 0; padding-top: 0; margin-bottom: 4px;">
-                            <img src="/crm_commercial/static/src/img/shaker_pdf_header.jpeg" style="width: 100%; height: auto; display: block;"/>
+                            <img src="/crm_commercial/static/src/img/shaker_pdf_header.jpeg"
+                                 style="width: 100%; height: auto; display: block;"/>
                         </div>
 
-                        <h3 style="text-align: center; font-weight: bold; color: #000; margin-top: 4px; margin-bottom: 12px;">Quotation</h3>
+                        <h3 style="text-align: center; font-weight: bold; color: #000; margin-top: 4px; margin-bottom: 12px;">
+                            Quotation
+                        </h3>
 
                         <!-- 2-Column Header Metadata Table -->
                         <table style="width: 100%; border: 1px solid #000; border-collapse: collapse; font-size: 11px; margin-bottom: 12px;">
                             <tr style="border-bottom: 1px solid #000;">
-                                <td style="width: 15%; font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">To</td>
-                                <td style="width: 35%; padding: 4px 6px; border-right: 1px solid #000;"><span t-field="doc.to_name" t-if="doc.to_name"/><span t-field="doc.partner_id.name" t-else=""/></td>
-                                <td style="width: 15%; font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">HH-S Reference</td>
-                                <td style="width: 35%; padding: 4px 6px;"><span t-field="doc.name"/></td>
+                                <td style="width: 15%; font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    To
+                                </td>
+                                <td style="width: 35%; padding: 4px 6px; border-right: 1px solid #000;">
+                                    <span t-field="doc.to_name" t-if="doc.to_name"/>
+                                    <span t-field="doc.partner_id.name" t-else=""/>
+                                </td>
+                                <td style="width: 15%; font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    HH-S Reference
+                                </td>
+                                <td style="width: 35%; padding: 4px 6px;">
+                                    <span t-field="doc.name"/>
+                                </td>
                             </tr>
                             <tr style="border-bottom: 1px solid #000;">
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Your Vat No.</td>
-                                <td style="padding: 4px 6px; border-right: 1px solid #000;"><span t-field="doc.partner_id.vat"/></td>
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Date</td>
-                                <td style="padding: 4px 6px;"><t t-esc="doc.date and doc.date.strftime('%d.%m.%Y')"/></td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Your Vat No.
+                                </td>
+                                <td style="padding: 4px 6px; border-right: 1px solid #000;">
+                                    <span t-field="doc.partner_id.vat"/>
+                                </td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Date
+                                </td>
+                                <td style="padding: 4px 6px;">
+                                    <t t-esc="doc.date and doc.date.strftime('%d.%m.%Y')"/>
+                                </td>
                             </tr>
                             <tr style="border-bottom: 1px solid #000;">
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Attn</td>
-                                <td style="padding: 4px 6px; border-right: 1px solid #000;"><span t-field="doc.to_name" t-if="doc.to_name"/><span t-field="doc.partner_id.name" t-else=""/></td>
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Contact Person</td>
-                                <td style="padding: 4px 6px;"><span t-field="doc.assigned_id.name"/></td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Attn
+                                </td>
+                                <td style="padding: 4px 6px; border-right: 1px solid #000;">
+                                    <span t-field="doc.to_name" t-if="doc.to_name"/>
+                                    <span t-field="doc.partner_id.name" t-else=""/>
+                                </td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Contact Person
+                                </td>
+                                <td style="padding: 4px 6px;">
+                                    <span t-field="doc.assigned_id.name"/>
+                                </td>
                             </tr>
                             <tr style="border-bottom: 1px solid #000;">
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Mobile</td>
-                                <td style="padding: 4px 6px; border-right: 1px solid #000;"><span t-field="doc.phone" t-if="doc.phone"/><span t-field="doc.partner_id.phone" t-else=""/></td>
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Mobile</td>
-                                <td style="padding: 4px 6px;"><span t-field="doc.assigned_id.phone"/></td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Mobile
+                                </td>
+                                <td style="padding: 4px 6px; border-right: 1px solid #000;">
+                                    <span t-field="doc.phone" t-if="doc.phone"/>
+                                    <span t-field="doc.partner_id.phone" t-else=""/>
+                                </td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Mobile
+                                </td>
+                                <td style="padding: 4px 6px;">
+                                    <span t-field="doc.assigned_id.phone"/>
+                                </td>
                             </tr>
                             <tr style="border-bottom: 1px solid #000;">
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Email</td>
-                                <td style="padding: 4px 6px; border-right: 1px solid #000;"><span t-field="doc.email" t-if="doc.email"/><span t-field="doc.partner_id.email" t-else=""/></td>
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Email</td>
-                                <td style="padding: 4px 6px;"><span t-field="doc.assigned_id.email"/></td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Email
+                                </td>
+                                <td style="padding: 4px 6px; border-right: 1px solid #000;">
+                                    <span t-field="doc.email" t-if="doc.email"/>
+                                    <span t-field="doc.partner_id.email" t-else=""/>
+                                </td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Email
+                                </td>
+                                <td style="padding: 4px 6px;">
+                                    <span t-field="doc.assigned_id.email"/>
+                                </td>
                             </tr>
                             <tr style="border-bottom: 1px solid #000;">
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Project</td>
-                                <td style="padding: 4px 6px; border-right: 1px solid #000;"><span t-field="doc.project_name"/></td>
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">HH-Shaker VAT No</td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Project
+                                </td>
+                                <td style="padding: 4px 6px; border-right: 1px solid #000;">
+                                    <span t-field="doc.project_name"/>
+                                </td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    HH-Shaker VAT No
+                                </td>
                                 <td style="padding: 4px 6px;">3011426757000003</td>
                             </tr>
                             <tr>
-                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">Location</td>
-                                <td style="padding: 4px 6px; border-right: 1px solid #000;"><span t-field="doc.partner_id.city"/></td>
+                                <td style="font-weight: bold; padding: 4px 6px; background-color: #e9ecef; border-right: 1px solid #000;">
+                                    Location
+                                </td>
+                                <td style="padding: 4px 6px; border-right: 1px solid #000;">
+                                    <span t-field="doc.partner_id.city"/>
+                                </td>
                                 <td style="padding: 4px 6px; border-right: 1px solid #000;"></td>
                                 <td style="padding: 4px 6px;"></td>
                             </tr>
                         </table>
 
                         <div style="font-size: 11px; margin-bottom: 10px; line-height: 1.4;">
-                            Dear Customer,<br/>
-                            Regarding above subject and according to your kind enquiry, we have the pleasure to submit to you our offer for the supply of <strong>Midea Air-conditioner</strong> units as below:
+                            Dear Customer,
+                            <br/>
+                            Regarding above subject and according to your kind enquiry, we have the pleasure to submit
+                            to you our offer for the supply of <strong>Midea Air-conditioner</strong> units as below:
                         </div>
 
                         <!-- Material List Table (From Screen) -->
@@ -160,7 +224,8 @@
                                     <th style="border: 1px solid #000; padding: 6px; width: 8%;">Capacity</th>
                                     <th style="border: 1px solid #000; padding: 6px; width: 6%;">Quantity</th>
                                     <th style="border: 1px solid #000; padding: 6px; width: 9%;">Unit Price</th>
-                                    <th style="border: 1px solid #000; padding: 6px; width: 9%;">Discount<br/>Amount</th>
+                                    <th style="border: 1px solid #000; padding: 6px; width: 9%;">Discount<br/>Amount
+                                    </th>
                                     <th style="border: 1px solid #000; padding: 6px; width: 9%;">Extended Price</th>
                                     <th style="border: 1px solid #000; padding: 6px; width: 8%;">Vat Amount</th>
                                     <th style="border: 1px solid #000; padding: 6px; width: 9%;">Total</th>
@@ -170,14 +235,16 @@
                                 <t t-foreach="doc.line_ids" t-as="line">
                                     <t t-if="line.display_type == 'line_section'">
                                         <tr style="background-color: #e9ecef; font-weight: bold;">
-                                            <td colspan="10" style="border: 1px solid #000; padding: 6px; text-align: left; font-size: 11px;">
+                                            <td colspan="10"
+                                                style="border: 1px solid #000; padding: 6px; text-align: left; font-size: 11px;">
                                                 <span t-field="line.name"/>
                                             </td>
                                         </tr>
                                     </t>
                                     <t t-elif="line.display_type == 'line_note'">
                                         <tr style="font-style: italic; background-color: #f8f9fa;">
-                                            <td colspan="10" style="border: 1px solid #000; padding: 6px; text-align: left; font-size: 10px;">
+                                            <td colspan="10"
+                                                style="border: 1px solid #000; padding: 6px; text-align: left; font-size: 10px;">
                                                 <span t-field="line.name"/>
                                             </td>
                                         </tr>
@@ -185,42 +252,75 @@
                                     <t t-else="">
                                         <tr>
                                             <td style="border: 1px solid #000; padding: 5px; text-align: center;"></td>
-                                            <td style="border: 1px solid #000; padding: 5px;"><span t-field="line.product_id.default_code"/></td>
-                                            <td style="border: 1px solid #000; padding: 5px;"><span t-field="line.product_id.name"/></td>
-                                            <td style="border: 1px solid #000; padding: 5px; text-align: center;"><span t-field="line.capacity"/></td>
-                                            <td style="border: 1px solid #000; padding: 5px; text-align: center;"><span t-esc="int(line.qty or 0)"/></td>
-                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;"><span t-field="line.sale_price" t-options='{"widget": "float", "precision": 2}'/></td>
-                                            
+                                            <td style="border: 1px solid #000; padding: 5px;">
+                                                <span t-field="line.product_id.default_code"/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 5px;">
+                                                <span t-field="line.product_id.name"/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 5px; text-align: center;">
+                                                <span t-field="line.capacity"/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 5px; text-align: center;">
+                                                <span t-esc="int(line.qty or 0)"/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;">
+                                                <span t-field="line.sale_price"
+                                                      t-options='{"widget": "float", "precision": 2}'/>
+                                            </td>
+
                                             <t t-set="l_gross" t-value="line.qty * line.sale_price"/>
                                             <t t-set="l_disc" t-value="l_gross * (line.discount_percent / 100.0)"/>
                                             <t t-set="l_ext" t-value="l_gross - l_disc"/>
                                             <t t-set="l_vat" t-value="line.vat_amount"/>
                                             <t t-set="l_total" t-value="l_ext + l_vat"/>
-                                            
-                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;"><span t-esc="l_disc" t-options='{"widget": "float", "precision": 2}'/></td>
-                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;"><span t-esc="l_ext" t-options='{"widget": "float", "precision": 2}'/></td>
-                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;"><span t-esc="l_vat" t-options='{"widget": "float", "precision": 2}'/></td>
-                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;"><span t-esc="l_total" t-options='{"widget": "float", "precision": 2}'/></td>
+
+                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;">
+                                                <span t-esc="l_disc" t-options='{"widget": "float", "precision": 2}'/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;">
+                                                <span t-esc="l_ext" t-options='{"widget": "float", "precision": 2}'/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;">
+                                                <span t-esc="l_vat" t-options='{"widget": "float", "precision": 2}'/>
+                                            </td>
+                                            <td style="border: 1px solid #000; padding: 5px; text-align: right;">
+                                                <span t-esc="l_total" t-options='{"widget": "float", "precision": 2}'/>
+                                            </td>
                                         </tr>
                                     </t>
                                 </t>
                             </tbody>
                             <tfoot>
-                                <t t-set="gross_val" t-value="sum(l.qty * l.sale_price for l in doc.line_ids.filtered(lambda l: not l.display_type))"/>
-                                <t t-set="total_qty" t-value="sum(l.qty for l in doc.line_ids.filtered(lambda l: not l.display_type))"/>
-                                <t t-set="disc_val" t-value="sum((l.qty * l.sale_price) * (l.discount_percent / 100.0) for l in doc.line_ids.filtered(lambda l: not l.display_type))"/>
+                                <t t-set="gross_val"
+                                   t-value="sum(l.qty * l.sale_price for l in doc.line_ids.filtered(lambda l: not l.display_type))"/>
+                                <t t-set="total_qty"
+                                   t-value="sum(l.qty for l in doc.line_ids.filtered(lambda l: not l.display_type))"/>
+                                <t t-set="disc_val"
+                                   t-value="sum((l.qty * l.sale_price) * (l.discount_percent / 100.0) for l in doc.line_ids.filtered(lambda l: not l.display_type))"/>
                                 <t t-set="ext_val" t-value="gross_val - disc_val"/>
                                 <tr style="background-color: #5C9CE6; color: #000; font-weight: bold;">
                                     <td style="border: 1px solid #000; padding: 5px; text-align: center;">A</td>
                                     <td style="border: 1px solid #000; padding: 5px; text-align: left;">Total</td>
                                     <td style="border: 1px solid #000; padding: 5px; text-align: center;"></td>
                                     <td style="border: 1px solid #000; padding: 5px; text-align: center;"></td>
-                                    <td style="border: 1px solid #000; padding: 5px; text-align: center;"><t t-esc="int(total_qty or 0)"/></td>
+                                    <td style="border: 1px solid #000; padding: 5px; text-align: center;">
+                                        <t t-esc="int(total_qty or 0)"/>
+                                    </td>
                                     <td style="border: 1px solid #000; padding: 5px; text-align: center;"></td>
-                                    <td style="border: 1px solid #000; padding: 5px; text-align: right;"><t t-esc="disc_val" t-options='{"widget": "float", "precision": 2}'/></td>
-                                    <td style="border: 1px solid #000; padding: 5px; text-align: right;"><t t-esc="ext_val" t-options='{"widget": "float", "precision": 2}'/></td>
-                                    <td style="border: 1px solid #000; padding: 5px; text-align: right;"><span t-field="doc.total_vat" t-options='{"widget": "float", "precision": 2}'/></td>
-                                    <td style="border: 1px solid #000; padding: 5px; text-align: right;"><span t-field="doc.total_amount" t-options='{"widget": "float", "precision": 2}'/></td>
+                                    <td style="border: 1px solid #000; padding: 5px; text-align: right;">
+                                        <t t-esc="disc_val" t-options='{"widget": "float", "precision": 2}'/>
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 5px; text-align: right;">
+                                        <t t-esc="ext_val" t-options='{"widget": "float", "precision": 2}'/>
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 5px; text-align: right;">
+                                        <span t-field="doc.total_vat" t-options='{"widget": "float", "precision": 2}'/>
+                                    </td>
+                                    <td style="border: 1px solid #000; padding: 5px; text-align: right;">
+                                        <span t-field="doc.total_amount"
+                                              t-options='{"widget": "float", "precision": 2}'/>
+                                    </td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -228,9 +328,11 @@
                         <!-- Extracted Footer Image Banner (Pinned to VERY BOTTOM) -->
                         <div style="position: absolute; bottom: 0; left: 0; right: 0;">
                             <div style="position: relative;">
-                                <img src="/crm_commercial/static/src/img/shaker_pdf_footer.jpeg" style="width: 100%; height: auto; display: block;"/>
+                                <img src="/crm_commercial/static/src/img/shaker_pdf_footer.jpeg"
+                                     style="width: 100%; height: auto; display: block;"/>
                                 <div style="position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 10px; color: #333; font-weight: bold;">
-                                    Page 2 of <t t-esc="total_pages"/>
+                                    Page 2 of
+                                    <t t-esc="total_pages"/>
                                 </div>
                             </div>
                         </div>
@@ -239,11 +341,13 @@
 
 
                     <!-- PAGE 3: TERMS AND CONDITIONS (SETTINGS + PAYMENT TERMS + WARRANTY TERMS TABS) -->
-                    <div class="page" style="page-break-after: always; position: relative; height: 297mm; min-height: 297mm; padding: 0 8mm; margin: 0; font-size: 13px; line-height: 1.6;">
-                        
+                    <div class="page"
+                         style="page-break-after: always; position: relative; height: 297mm; min-height: 297mm; padding: 0 8mm; margin: 0; font-size: 13px; line-height: 1.6;">
+
                         <!-- Extracted Header Image Banner (Positioned UP at top edge) -->
                         <div style="margin-top: 0; padding-top: 0; margin-bottom: 8px;">
-                            <img src="/crm_commercial/static/src/img/shaker_pdf_header.jpeg" style="width: 100%; height: auto; display: block;"/>
+                            <img src="/crm_commercial/static/src/img/shaker_pdf_header.jpeg"
+                                 style="width: 100%; height: auto; display: block;"/>
                         </div>
 
                         <!-- 1. Settings Tab Content (General Terms & Conditions notes) -->
@@ -265,21 +369,33 @@
 
                         <!-- Closing Statement -->
                         <div style="margin-top: 25px;">
-                            <p><strong>Note:</strong> Due to the changes that may occur from the factory, the models mentioned above might be changed by another model with the same specs and prices.</p>
-                            <p>We hope our proposal meets your satisfaction, should you require any further support, please do not hesitate to contact us.</p>
+                            <p>
+                                <strong>Note:</strong>
+                                Due to the changes that may occur from the factory, the models mentioned above might be
+                                changed by another model with the same specs and prices.
+                            </p>
+                            <p>We hope our proposal meets your satisfaction, should you require any further support,
+                                please do not hesitate to contact us.
+                            </p>
                             <br/>
-                            <p>Best Regards,<br/>
-                            <strong t-field="doc.assigned_id.name"/><br/>
-                            <span t-field="doc.assigned_id.email"/><br/>
-                            <span t-field="doc.assigned_id.phone"/></p>
+                            <p>Best Regards,
+                                <br/>
+                                <strong t-field="doc.assigned_id.name"/>
+                                <br/>
+                                <span t-field="doc.assigned_id.email"/>
+                                <br/>
+                                <span t-field="doc.assigned_id.phone"/>
+                            </p>
                         </div>
 
                         <!-- Extracted Footer Image Banner (Pinned to VERY BOTTOM) -->
                         <div style="position: absolute; bottom: 0; left: 0; right: 0;">
                             <div style="position: relative;">
-                                <img src="/crm_commercial/static/src/img/shaker_pdf_footer.jpeg" style="width: 100%; height: auto; display: block;"/>
+                                <img src="/crm_commercial/static/src/img/shaker_pdf_footer.jpeg"
+                                     style="width: 100%; height: auto; display: block;"/>
                                 <div style="position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 10px; color: #333; font-weight: bold;">
-                                    Page 3 of <t t-esc="total_pages"/>
+                                    Page 3 of
+                                    <t t-esc="total_pages"/>
                                 </div>
                             </div>
                         </div>
@@ -291,20 +407,28 @@
                     <t t-set="curr_p" t-value="4"/>
                     <t t-foreach="cat_details" t-as="cdetail">
                         <t t-if="cdetail.get('salient_features')">
-                            <div class="page" style="page-break-after: always; position: relative; height: 297mm; min-height: 297mm; padding: 0 8mm; margin: 0;">
-                                
+                            <div class="page"
+                                 style="page-break-after: always; position: relative; height: 297mm; min-height: 297mm; padding: 0 8mm; margin: 0;">
+
                                 <!-- Extracted Header Image Banner (Positioned UP at top edge) -->
                                 <div style="margin-top: 0; padding-top: 0; margin-bottom: 8px;">
-                                    <img src="/crm_commercial/static/src/img/shaker_pdf_header.jpeg" style="width: 100%; height: auto; display: block;"/>
+                                    <img src="/crm_commercial/static/src/img/shaker_pdf_header.jpeg"
+                                         style="width: 100%; height: auto; display: block;"/>
                                 </div>
 
                                 <h3 style="color: #0b3c5d; font-weight: bold; margin-top: 6px; margin-bottom: 5px;">
-                                    <span t-esc="cdetail['name']"/> – Features &amp; Highlights
+                                    <span t-esc="cdetail['name']"/>
+                                    – Features &amp; Highlights
                                 </h3>
                                 <hr style="border-top: 2px solid #0b3c5d; margin-bottom: 15px;"/>
 
                                 <p style="font-size: 11px; color: #333; margin-bottom: 15px;">
-                                    We are pleased to submit our proposal of the <strong><t t-esc="cdetail['name']"/></strong> system, designed to meet the highest performance, durability, and integration standards for demanding building environments.
+                                    We are pleased to submit our proposal of the
+                                    <strong>
+                                        <t t-esc="cdetail['name']"/>
+                                    </strong>
+                                    system, designed to meet the highest performance, durability, and integration
+                                    standards for demanding building environments.
                                 </p>
 
                                 <div style="font-size: 11px; line-height: 1.6;">
@@ -314,9 +438,13 @@
                                 <!-- Extracted Footer Image Banner (Pinned to VERY BOTTOM) -->
                                 <div style="position: absolute; bottom: 0; left: 0; right: 0;">
                                     <div style="position: relative;">
-                                        <img src="/crm_commercial/static/src/img/shaker_pdf_footer.jpeg" style="width: 100%; height: auto; display: block;"/>
+                                        <img src="/crm_commercial/static/src/img/shaker_pdf_footer.jpeg"
+                                             style="width: 100%; height: auto; display: block;"/>
                                         <div style="position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: 10px; color: #333; font-weight: bold;">
-                                            Page <t t-esc="curr_p"/> of <t t-esc="total_pages"/>
+                                            Page
+                                            <t t-esc="curr_p"/>
+                                            of
+                                            <t t-esc="total_pages"/>
                                         </div>
                                     </div>
                                 </div>
