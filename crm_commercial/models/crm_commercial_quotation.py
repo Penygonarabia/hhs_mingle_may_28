@@ -3043,11 +3043,11 @@ class CrmCommercialQuotationLine(models.Model):
         index=True,
         domain="[('categ_id', 'child_of', product_category_id)] if product_category_id else []",
     )
-    unit_tag = fields.Char(
-        string="Tag",
-        related="product_id.unit_tag",
-        readonly=True,
-    )
+    # unit_tag = fields.Char(
+    #     string="Tag",
+    #     related="product_id.unit_tag",
+    #     readonly=True,
+    # )
     is_warehouse_readonly = fields.Boolean(
         compute="_compute_readonly_fields",
     )
