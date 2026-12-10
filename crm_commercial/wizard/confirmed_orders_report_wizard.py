@@ -116,11 +116,15 @@ class ConfirmedOrdersReportWizard(models.TransientModel):
             ('Salesman', lambda o, l: o.assigned_id.name or '', f_txt, 20, False),
             ('Project Name', lambda o, l: o.project_name or '', f_txt, 30, False),
             ('Product', lambda o, l: l.product_id.display_name or '', f_txt, 36, False),
-            ('Value', lambda o, l: l.amount, f_num, 16, True),
+            ('Project Value', lambda o, l: o.quotation_id.total_project_value if o.quotation_id else o.total_amount,
+             f_num, 16, True),
             # ('Total Amount', lambda o, l: l.amount, f_num, 16, True),
             # ('Ordered Qty', lambda o, l: l.qty, f_num, 13, True),
-            ('Delivered Qty', lambda o, l: l.delivered_qty, f_num, 13, True),
-            ('Remaining', lambda o, l: 0, f_num, 13, True),
+            ('Delivered Value',
+             lambda o, l: o.quotation_id.delivered_value if o.quotation_id else o.total_delivered_amount, f_num, 13,
+             True),
+            ('Balance', lambda o, l: o.quotation_id.balance_value if o.quotation_id else (
+                        o.total_amount - o.total_delivered_amount), f_num, 13, True),
             # ('Remaining', lambda o, l: l.qty - l.delivered_qty, f_num, 13, True),  # Ordered Qty - Delivered Qty,
             # ('Delivered', lambda o, l: l.qty - l.delivered_qty, f_num, 13, True),  # Ordered Qty - Delivered Qty,
             ('GM %', lambda o, l: self._line_gm_percent(l), f_pct, 14, False),
@@ -130,7 +134,7 @@ class ConfirmedOrdersReportWizard(models.TransientModel):
         ]
 
         ws.write(0, 0, 'Confirmed Booked Projects', f_title)
-        filters = [f'Period: {self.date_from} to {self.date_to}']
+        filters = [f"Period: {self.date_from.strftime('%d-%m-%Y')} to {self.date_to.strftime('%d-%m-%Y')}"]
         if self.region_id:
             filters.append(f'Region: {self.region_id.name}')
         if self.project_category_id:
