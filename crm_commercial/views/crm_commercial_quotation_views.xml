@@ -116,7 +116,7 @@
                             </span>
                         </h1>
                         <!--                        <h2>-->
-                        <!--                            <field name="project_name" placeholder="Project Name..."/>-->
+                        <!--                            <field name="project_name" placeholder="Project Name..." readonly="is_warehouse_readonly"/>-->
                         <!--                        </h2>-->
                     </div>
                     <div class="alert alert-danger mb-3" role="alert" invisible="state != 'rejected'">
@@ -145,7 +145,7 @@
                                    domain="[('id', 'in', warehouse_ids)]"
                                    readonly="is_warehouse_readonly"
                                    options="{'no_open': True, 'no_create': True}"/>
-                            <field name="project_name" placeholder="Project Name..."/>
+                            <field name="project_name" placeholder="Project Name..." readonly="is_warehouse_readonly"/>
                             <field name="work_center_id"
                                    readonly="is_warehouse_readonly"
                                    options="{'no_open': True, 'no_create': True}" invisible="1"/>
@@ -318,14 +318,15 @@
                                 overflow-x: auto !important;
                                 }
                             </style>
-                            <div class="mb-2" invisible="state == 'closed'">
+                            <div class="mb-2" invisible="is_warehouse_readonly">
                                 <button name="action_refresh_cost" string="Refresh Cost" type="object"
                                         class="btn-info mr-2"/>
                                 <button name="action_open_import_material_list" string="Import Material List"
                                         type="object" class="btn-secondary"/>
                             </div>
-                            <field name="line_ids" widget="section_and_note_one2many" readonly="state != 'draft'">
-                                <tree editable="bottom" delete="state == 'draft'">
+                            <field name="line_ids" widget="section_and_note_one2many"
+                                   readonly="state in ('confirmed', 'partially_delivered', 'delivered', 'closed', 'cancelled', 'expired')">
+                                <tree editable="bottom">
                                     <field name="is_warehouse_readonly" column_invisible="1"/>
                                     <field name="is_description_readonly" column_invisible="1"/>
                                     <field name="is_terms_readonly" column_invisible="1"/>
@@ -334,16 +335,13 @@
                                     <!--                                    <field name="is_warehouse_readonly" invisible="1"/>-->
                                     <control>
                                         <create name="add_product_control" string="Add a product"
-                                                readonly="is_warehouse_readonly"
-                                                invisible="parent.state != 'draft'"/>
+                                                invisible="parent.is_warehouse_readonly"/>
                                         <create name="add_section_control" string="Add a section"
                                                 context="{'default_display_type': 'line_section'}"
-                                                readonly="is_warehouse_readonly"
-                                                invisible="parent.state != 'draft'"/>
+                                                invisible="parent.is_warehouse_readonly"/>
                                         <create name="add_note_control" string="Add a note"
                                                 context="{'default_display_type': 'line_note'}"
-                                                readonly="is_warehouse_readonly"
-                                                invisible="parent.state != 'draft'"/>
+                                                invisible="parent.is_warehouse_readonly"/>
                                     </control>
                                     <field name="sequence" widget="handle" readonly="is_warehouse_readonly"/>
                                     <field name="display_type" column_invisible="1" readonly="is_warehouse_readonly"/>
@@ -351,7 +349,7 @@
                                     <!--                                    <field name="show_product_category"-->
                                     <!--                                           column_invisible="0"/>-->
 
-                                    <field name="product_group_id" readonly="False" domain="[('parent_id', '=', False)]"
+                                    <field name="product_group_id" readonly="is_warehouse_readonly" domain="[('parent_id', '=', False)]"
                                            column_invisible="not parent.show_product_category"/>
                                     <!--                                    <field name="show_product_category" column_invisible="True"/>-->
                                     <!--                                    <field name="product_group_id" string="Product Category" context="{'show_code_only': True}" column_invisible="parent.show_product_category"/>-->
@@ -382,9 +380,10 @@
                                            column_invisible="not parent.allow_cost_rights"
                                            readonly="is_warehouse_readonly"/>
                                     <field name="special_support" string="Spl Spt" readonly="is_warehouse_readonly"/>
-                                    <field name="sale_price" string="Sale Price" readonly="is_sales_price_readonly"/>
+                                    <field name="sale_price" string="Sale Price" readonly="is_sales_price_readonly"
+                                           force_save="1"/>
                                     <field name="discount_percent" string="Discount %"
-                                           readonly="is_default_discount_readonly"/>
+                                           readonly="is_default_discount_readonly" force_save="1"/>
                                     <field name="dsi_amount" string="DSI Amount" readonly="1"
                                            column_invisible="not parent.allow_cost_rights" invisible="1"/>
                                     <field name="dsi" string="DSI" readonly="1"
@@ -406,15 +405,15 @@
                         <page string="Additional Info &amp; Costing Summary" name="costing_tab">
                             <group string="Supplier &amp; Incentive Inputs">
                                 <group>
-                                    <field name="supplier_support_recording" readonly="state == 'closed'"/>
-                                    <field name="dsi_type" readonly="state == 'closed'"/>
+                                    <field name="supplier_support_recording" readonly="is_warehouse_readonly"/>
+                                    <field name="dsi_type" readonly="is_warehouse_readonly"/>
                                     <field name="dsi_percent"
-                                           readonly="state == 'closed' or dsi_type in ('zero', 'original')"/>
+                                           readonly="is_warehouse_readonly or dsi_type in ('zero', 'original')"/>
                                 </group>
                                 <group>
-                                    <field name="salesman_commission_percent" readonly="state == 'closed'"/>
-                                    <field name="additional_discount_percent" readonly="state == 'closed'"/>
-                                    <field name="promotion_percent" readonly="state == 'closed'"/>
+                                    <field name="salesman_commission_percent" readonly="is_warehouse_readonly"/>
+                                    <field name="additional_discount_percent" readonly="is_warehouse_readonly"/>
+                                    <field name="promotion_percent" readonly="is_warehouse_readonly"/>
                                 </group>
                             </group>
                             <group string="Project Financial Summary">
@@ -442,24 +441,24 @@
 
                         <page string="Payment Terms" name="payment_terms_tab">
                             <field name="payment_terms_tab" placeholder="Payment terms details..."
-                                   readonly="state == 'closed' or is_terms_readonly"/>
+                                   readonly="is_terms_readonly" force_save="1"/>
                         </page>
                         <page string="Warranty Terms" name="warranty_terms_tab">
                             <field name="warranty_terms_tab" placeholder="Warranty terms details..."
-                                   readonly="state == 'closed' or is_terms_readonly"/>
+                                   readonly="is_terms_readonly" force_save="1"/>
                         </page>
                         <page string="Salient Features" name="salient_features_tab">
                             <field name="salient_features_tab" placeholder="Salient features details..."
-                                   readonly="state == 'closed' or is_terms_readonly"/>
+                                   readonly="is_terms_readonly" force_save="1"/>
                         </page>
                         <page string="Settings" name="settings_tab">
-                            <field name="settings_tab" readonly="state == 'closed'"
+                            <field name="settings_tab" readonly="is_warehouse_readonly"
                                    placeholder="System settings details..."/>
                         </page>
                         <page string="Reason for the loss of a project" name="reason_for_loss_project_tab">
                             <field name="reason_for_loss_project_tab"
                                    placeholder="Reason for the loss of a project details..."
-                                   readonly="state == 'closed' or is_terms_readonly"/>
+                                   readonly="is_warehouse_readonly"/>
                         </page>
                         <page string="Audit Log" name="audit_tab">
                             <field name="audit_ids">

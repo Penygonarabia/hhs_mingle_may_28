@@ -10,7 +10,17 @@ from odoo.exceptions import UserError, ValidationError
 
 
 APPROVAL_SUMMARY = 'Quotation approval required'
-
+QUOTATION_LOCKED_STATES = (
+    "confirmed",
+    "partially_delivered",
+    "delivered",
+    "closed",
+    "cancelled",
+    "expired",
+)
+QUOTATION_LOCKED_STATES_EXPR = (
+    "('confirmed', 'partially_delivered', 'delivered', 'closed', 'cancelled', 'expired')"
+)
 
 class CrmCommercialQuotation(models.Model):
     _name = "crm.commercial.quotation"
@@ -59,18 +69,11 @@ class CrmCommercialQuotation(models.Model):
     @api.depends("state", "name")
     @api.depends_context("uid")
     def _compute_is_terms_readonly(self):
-        user = self.env.user
-        allow_edit = user.allow_edit_quotation
-        allow_edit_terms = user.allow_edit_terms_features
-
+        allow_edit_terms = self.env.user.allow_edit_terms_features
         for rec in self:
-            is_existing = (
-                    rec.state in ("approved", "confirmed")
-                    or rec.name != "New"
-            )
-
             rec.is_terms_readonly = (
-                    is_existing and not (allow_edit or allow_edit_terms)
+                    rec.state in QUOTATION_LOCKED_STATES
+                    or not allow_edit_terms
             )
 
         # 20261121 Gokul Region
@@ -132,33 +135,22 @@ class CrmCommercialQuotation(models.Model):
     @api.depends_context("uid")
     def _compute_is_warehouse_readonly(self):
         allow_edit = self.env.user.allow_edit_quotation
-
         for record in self:
-            if record.state == "closed":
+            if record.state in QUOTATION_LOCKED_STATES:
                 record.is_warehouse_readonly = True
-            elif record.state == "draft" and allow_edit:
+            elif record.state == "draft" and record.name == "New":
                 record.is_warehouse_readonly = False
             else:
-                record.is_warehouse_readonly = (
-                                                       record.state in ("approved", "confirmed")
-                                                       or record.name != "New"
-                                               ) and not (
-                        record.state == "draft" and allow_edit
-                )
+                record.is_warehouse_readonly = not allow_edit
 
     @api.depends("state", "name")
     @api.depends_context("uid")
     def _compute_is_description_readonly(self):
-        allow_edit = self.env.user.allow_edit_quotation
         allow_edit_desc = self.env.user.allow_edit_quotation_desc
-
         for record in self:
             record.is_description_readonly = (
-                    record.state == "closed"
-                    or (
-                            record.state in ("approved", "confirmed")
-                            or record.name != "New"
-                    ) and not (allow_edit or allow_edit_desc)
+                    record.state in QUOTATION_LOCKED_STATES
+                    or not allow_edit_desc
             )
 
     # @api.depends("state", "name")
@@ -283,16 +275,56 @@ class CrmCommercialQuotation(models.Model):
             )
             for node in doc.xpath("//page[@name='attachments_tab']//field"):
                 if node.get("name") in (
-                        "attachment_cr",
-                        "attachment_vat",
-                        "attachment_national_address",
-                        "attachment_company_rep",
-                        "additional_documents_description",
-                        "additional_document_attachment_ids",
+                    "attachment_cr",
+                    "attachment_vat",
+                    "attachment_national_address",
+                    "attachment_company_rep",
+                    "additional_documents_description",
+                    "additional_document_attachment_ids",
                 ):
                     node.set("readonly", attachment_readonly)
+            for node in doc.xpath("//field[@name='project_name']"):
+                node.set("readonly", "is_warehouse_readonly")
+            for node in doc.xpath("//page[@name='general_tab']/div[contains(@class, 'mb-2')]"):
+                node.set("invisible", "is_warehouse_readonly")
+            for node in doc.xpath("//field[@name='line_ids']"):
+                node.set("readonly", f"state in {QUOTATION_LOCKED_STATES_EXPR}")
+            for node in doc.xpath("//field[@name='line_ids']/tree"):
+                if node.get("delete") == "state == 'draft'":
+                    node.attrib.pop("delete")
+            for node in doc.xpath("//field[@name='line_ids']/tree/control/create"):
+                node.set("invisible", "parent.is_warehouse_readonly")
+                node.attrib.pop("readonly", None)
+            for node in doc.xpath("//field[@name='line_ids']/tree/field"):
+                fname = node.get("name")
+                if fname == "product_group_id":
+                    node.set("readonly", "is_warehouse_readonly")
+                if fname in ("name", "sale_price", "discount_percent"):
+                    node.set("force_save", "1")
+            costing_ro_fields = {
+                "supplier_support_recording",
+                "dsi_type",
+                "salesman_commission_percent",
+                "additional_discount_percent",
+                "promotion_percent",
+            }
+            for node in doc.xpath("//page[@name='costing_tab']//field"):
+                fname = node.get("name")
+                if fname in costing_ro_fields:
+                    node.set("readonly", "is_warehouse_readonly")
+                elif fname == "dsi_percent":
+                    node.set("readonly", "is_warehouse_readonly or dsi_type in ('zero', 'original')")
+            for tab_field in ("payment_terms_tab", "warranty_terms_tab", "salient_features_tab"):
+                for node in doc.xpath(f"//field[@name='{tab_field}']"):
+                    node.set("readonly", "is_terms_readonly")
+                    node.set("force_save", "1")
+            for tab_field in ("settings_tab", "reason_for_loss_project_tab"):
+                for node in doc.xpath(f"//field[@name='{tab_field}']"):
+                    node.set("readonly", "is_warehouse_readonly")
             res["arch"] = etree.tostring(doc, encoding="unicode")
         return res
+
+
     @api.model
     def default_get(self, fields_list):
         res = super(CrmCommercialQuotation, self).default_get(fields_list)
@@ -3077,35 +3109,25 @@ class CrmCommercialQuotationLine(models.Model):
 
         for line in self:
             quotation = line.quotation_id
-
-            is_existing = (
-                    quotation.state in ("approved", "confirmed")
-                    or quotation.name != "New"
-            )
-            line.is_warehouse_readonly = (
-                    quotation.state == "closed"
-                    or (
-                            is_existing
-                            and not (
-                            quotation.state == "draft"
-                            and allow_edit
-                    )
-                    )
-            )
-            # Other fields retain their individual permissions.
-            line.is_description_readonly = (
-                    quotation.state == "closed"
-                    or (is_existing and not (allow_edit or allow_edit_desc))
-            )
-            line.is_terms_readonly = (
-                    is_existing and not (allow_edit or allow_edit_terms)
-            )
-            line.is_default_discount_readonly = (
-                    is_existing and not (allow_edit or allow_edit_discount)
-            )
-            line.is_sales_price_readonly = (
-                    is_existing and not (allow_edit or allow_edit_sales_price)
-            )
+            if quotation and quotation.state in QUOTATION_LOCKED_STATES:
+                line.is_warehouse_readonly = True
+                line.is_description_readonly = True
+                line.is_terms_readonly = True
+                line.is_default_discount_readonly = True
+                line.is_sales_price_readonly = True
+            else:
+                is_new_draft = not quotation or (
+                    quotation.state == "draft" and quotation.name == "New"
+                )
+                warehouse_ro = False if is_new_draft else not allow_edit
+                line.is_warehouse_readonly = warehouse_ro
+                # Section/note rows only have `name`, so allow typing them when lines are editable.
+                line.is_description_readonly = (
+                    warehouse_ro if line.display_type else not allow_edit_desc
+                )
+                line.is_terms_readonly = not allow_edit_terms
+                line.is_default_discount_readonly = not allow_edit_discount
+                line.is_sales_price_readonly = not allow_edit_sales_price
 
     qty = fields.Float(string="Qty", default=1.0)
     stock_qty = fields.Float(
@@ -3644,10 +3666,13 @@ class CrmCommercialQuotationLine(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if not vals.get("display_type") and not vals.get("name") and vals.get("product_id"):
+            if not vals.get("display_type") and vals.get("product_id"):
                 prod = self.env["product.product"].browse(vals["product_id"])
                 if prod.exists():
-                    vals["name"] = prod.name
+                    if not vals.get("name"):
+                        vals["name"] = prod.name
+                    if "sale_price" not in vals:
+                        vals["sale_price"] = prod.lst_price
         records = super(CrmCommercialQuotationLine, self).create(vals_list)
         if not self.env.context.get("skip_linked_product_addition"):
             records._add_linked_product_line()
@@ -3669,6 +3694,13 @@ class CrmCommercialQuotationLine(models.Model):
         return res
 
     def unlink(self):
+        if not self.env.su and not self.env.context.get("skip_edit_rights_check"):
+            for line in self:
+                q = line.quotation_id
+                if q and q.state != "cancelled" and q.is_warehouse_readonly:
+                    raise UserError(
+                        _("You do not have permission to delete lines from this quotation.")
+                    )
         quotations = self.mapped("quotation_id")
         res = super(CrmCommercialQuotationLine, self).unlink()
         if not self.env.context.get("skip_distribute_dsi"):

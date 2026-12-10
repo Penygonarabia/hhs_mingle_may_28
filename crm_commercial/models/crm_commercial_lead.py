@@ -1143,7 +1143,7 @@ class CrmCommercialLead(models.Model):
         if not company.dynamic_approval:
             return False
         if (self.assigned_id and self.assigned_id.lead_auto_approval) or self.env.user.lead_auto_approval:
-            return False
+            return True
         amount = self._get_approval_amount()
         approvals = self._get_lead_approvals()
         matching_levels = approvals.filtered(
@@ -1152,6 +1152,7 @@ class CrmCommercialLead(models.Model):
         return bool(matching_levels)
 
     @api.depends("lead_approval_id", "is_approval", "assigned_id.lead_auto_approval", "lead_value")
+    @api.depends_context("uid")
     def _compute_approval_required(self):
         for rec in self:
             rec.approval_required = rec._is_lead_approval_required()
@@ -1231,6 +1232,11 @@ class CrmCommercialLead(models.Model):
 
     def action_submit_for_approval(self):
         for rec in self:
+            if (rec.assigned_id and rec.assigned_id.lead_auto_approval) or self.env.user.lead_auto_approval:
+                if rec.state == "draft":
+                    rec.state = "approved"
+                if rec.state == "approved":
+                    continue
             if rec.state != "draft":
                 raise UserError(_("Only new leads can be sent for approval."))
             if not rec._is_lead_approval_required():
