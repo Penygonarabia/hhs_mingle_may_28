@@ -18,7 +18,7 @@
                 <field name="franchise_id"/>
                 <field name="group_id"/>
                 <field name="subgroup_id"/>
-                <field name="product_id"/>
+                <field name="model_numbers" string="Model"/>
                 <field name="capacity"/>
                 <field name="year"/>
                 <field name="month"/>
@@ -43,6 +43,7 @@
                         <field name="subgroup_id"  domain="[('parent_id', '!=', False), ('parent_id','=',group_id)]"/>
                         <field name="product_id" domain="[('categ_id','child_of',
                                          (subgroup_id if subgroup_id else (group_id if group_id else franchise_id)))]"/>
+                        <field name="model_numbers" string="Models Sold" invisible="product_id or not model_numbers"/>
                         <field name="capacity"/>
                         <field name="year"/>
                         <field name="month"/>

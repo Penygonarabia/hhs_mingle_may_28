@@ -57,6 +57,33 @@ class ViMonthlySalesTarget(models.Model):
              region, city, year, month
 ),
 
+/* The items sold are on the sales lines. The old sales without lines keep
+   theirs on the sale itself. Only approved sales count, as in actual_qty. */
+sold_items AS (
+    SELECT
+        h.dealer_id, h.dealer_showroom_id, h.user_id,
+        l.product_group_id    AS group_id,
+        l.product_subgroup_id AS subgroup_id,
+        l.product_category_id AS product_category_id,
+        h.year, h.month, l.qty,
+        h.current_latitude, h.current_longitude
+    FROM dsales_showroom_sales h
+    JOIN dsales_showroom_sales_line l ON l.sales_id = h.id
+    WHERE h.state = 'approved'
+    UNION ALL
+    SELECT
+        h.dealer_id, h.dealer_showroom_id, h.user_id,
+        h.group_id, h.subgroup_id, h.product_category_id,
+        h.year, h.month, h.qty,
+        h.current_latitude, h.current_longitude
+    FROM dsales_showroom_sales h
+    WHERE h.state = 'approved'
+      AND COALESCE(h.qty, 0) <> 0
+      AND NOT EXISTS (
+          SELECT 1 FROM dsales_showroom_sales_line l WHERE l.sales_id = h.id
+      )
+),
+
 sales_data AS (
     SELECT
         dealer_id,
@@ -65,17 +92,14 @@ sales_data AS (
         group_id,
         subgroup_id,
         product_category_id,
-        region_id,
-        city_id,
         year,
         month,
         SUM(qty) AS sales_qty,
         MAX(current_latitude)  AS dealer_latitude,
         MAX(current_longitude) AS dealer_longitude
-    FROM dsales_showroom_sales
+    FROM sold_items
     GROUP BY dealer_id, dealer_showroom_id, user_id,
              group_id, subgroup_id, product_category_id,
-             region_id, city_id,
              year, month
 )
 
@@ -90,26 +114,35 @@ SELECT
     COALESCE(t.sale_dealer_id, s.user_id) AS sale_dealer_id,
     COALESCE(t.franchise_id, s.product_category_id) AS franchise_id,
 
-    pc.name AS product_category_name,
-    g.name  AS group_name,
-    sg.name AS subgroup_name,
+    COALESCE(pc.name, 'Not Set') AS product_category_name,
+    COALESCE(g.name,  'Not Set') AS group_name,
+    COALESCE(sg.name, 'Not Set') AS subgroup_name,
 
-    COALESCE(r.name, t.region) AS region_name,
-    COALESCE(c.name->>'en_US', t.city->>'en_US') AS city_name,
+    /* to_jsonb: these names are plain text on some servers, translated on others */
+    COALESCE(
+        to_jsonb(r.name)->>'en_US', to_jsonb(r.name)#>>'{}',
+        NULLIF(COALESCE(to_jsonb(t.region)->>'en_US', to_jsonb(t.region)#>>'{}'), ''),
+        'Not Set'
+    ) AS region_name,
+    COALESCE(
+        to_jsonb(c.name)->>'en_US', to_jsonb(c.name)#>>'{}',
+        NULLIF(COALESCE(to_jsonb(t.city)->>'en_US', to_jsonb(t.city)#>>'{}'), ''),
+        'Not Set'
+    ) AS city_name,
 
     COALESCE(t.year, s.year)   AS year,
     COALESCE(t.month, s.month) AS month,
 
     t.target_qty,
-    t.actual_qty,
+    COALESCE(t.actual_qty, s.sales_qty) AS actual_qty,
     s.sales_qty,
 
-    /* Correct variance */
-    COALESCE(s.sales_qty,0) - COALESCE(t.target_qty,0) AS variance,
+    /* Actual less target, the two figures shown beside it */
+    COALESCE(t.actual_qty, s.sales_qty, 0) - COALESCE(t.target_qty,0) AS variance,
 
     ROUND(
     (
-        (COALESCE(s.sales_qty,0) - t.target_qty)::numeric
+        (COALESCE(t.actual_qty, s.sales_qty, 0) - t.target_qty)::numeric
         / NULLIF(t.target_qty,0)
     ) * 100
 , 2) AS variance_percent,
@@ -124,11 +157,11 @@ FULL OUTER JOIN sales_data s
     ON  t.dealer_id          = s.dealer_id
     AND t.dealer_showroom_id = s.dealer_showroom_id
     AND t.sale_dealer_id     = s.user_id
-    AND t.group_id           = s.group_id
-    AND t.subgroup_id        = s.subgroup_id
+    AND COALESCE(t.group_id, 0)    = COALESCE(s.group_id, 0)
+    AND COALESCE(t.subgroup_id, 0) = COALESCE(s.subgroup_id, 0)
     AND t.year               = s.year
     AND t.month              = s.month
-    AND t.franchise_id       = s.product_category_id
+    AND COALESCE(t.franchise_id, 0) = COALESCE(s.product_category_id, 0)
 
 LEFT JOIN product_category pc 
     ON pc.id = COALESCE(t.franchise_id, s.product_category_id)
@@ -139,17 +172,36 @@ LEFT JOIN product_category g
 LEFT JOIN product_category sg 
     ON sg.id = COALESCE(t.subgroup_id, s.subgroup_id)
 
-LEFT JOIN res_region r        
-    ON r.id  = s.region_id
-
-LEFT JOIN res_city c          
-    ON c.id  = s.city_id
-
 LEFT JOIN dsales_showroom sh 
     ON sh.id = COALESCE(t.dealer_showroom_id, s.dealer_showroom_id)
 
+LEFT JOIN res_region r        
+    ON r.id  = sh.region_id
+
+LEFT JOIN res_city c          
+    ON c.id  = sh.city
+
 ORDER BY year, month;
         """)
+
+    @api.model
+    def read_group(self, domain, fields, groupby, offset=0, limit=None, orderby=False, lazy=True):
+        """A group's Variance % is its own variance over its own target, not
+        the sum of the percentages below it."""
+        names = [f.split(':')[0] for f in fields]
+        if 'variance_percent' not in names:
+            return super().read_group(domain, fields, groupby, offset, limit, orderby, lazy)
+        added = [f for f in ('variance', 'target_qty') if f not in names]
+        groups = super().read_group(
+            domain, list(fields) + [f + ':sum' for f in added],
+            groupby, offset, limit, orderby, lazy)
+        for group in groups:
+            target = group.get('target_qty') or 0
+            group['variance_percent'] = (
+                round((group.get('variance') or 0) / target * 100, 2) if target else False)
+            for name in added:
+                group.pop(name, None)
+        return groups
 
     @api.model
     def check_access_rights(self, operation, raise_exception=True):

@@ -36,8 +36,8 @@ class dealerAssignment(models.Model):
     from_date = fields.Date(string="From Date", required=True)
     to_date = fields.Date(string="To Date")
 
-    shift1_from = fields.Selection(selection="_get_time_selection", string="Shift 1 From")
-    shift1_to = fields.Selection(selection="_get_time_selection", string="Shift 1 To")
+    shift1_from = fields.Selection(selection="_get_time_selection", string="Shift 1 From", required=True)
+    shift1_to = fields.Selection(selection="_get_time_selection", string="Shift 1 To", required=True)
     shift2_from = fields.Selection(selection="_get_time_selection", string="Shift 2 From")
     shift2_to = fields.Selection(selection="_get_time_selection", string="Shift 2 To")
 
@@ -196,3 +196,8 @@ class dealerAssignment(models.Model):
             rec._update_showroom_dealer_info()
             rec._update_user_current_assignment()
         return res
+
+    @api.onchange('dealer_id')
+    def _onchange_dealer_id(self):
+        self.dealer_showroom_id = False
+        self.sale_dealer_id = False

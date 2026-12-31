@@ -503,7 +503,7 @@ class dealerShowroomSales(models.Model):
         'dealer_shop_sales_attachment_rel',
         'sales_id',
         'attachment_id',
-        string='Attachments'
+        string='Attachments', required=True
     )
 
     @api.constrains('attachment_ids', 'invoice_attachment')
@@ -829,12 +829,22 @@ class dealerShowroomSales(models.Model):
                 rec.work_center_location_id = False
 
 
+    # @api.onchange('dealer_assignment_id')
+    # def _onchange_available_user(self):
+    #     for rec in self:
+    #         if rec.dealer_assignment_id:
+    #             print("rec.dealer_id.dealer_id.user_id.id", rec.dealer_assignment_id.sale_dealer_id.id)
+    #             rec.user_id = rec.dealer_assignment_id.sale_dealer_id.id    
+
     @api.onchange('dealer_assignment_id')
     def _onchange_available_user(self):
         for rec in self:
-            if rec.dealer_assignment_id:
-                print("rec.dealer_id.dealer_id.user_id.id", rec.dealer_assignment_id.sale_dealer_id.id)
-                rec.user_id = rec.dealer_assignment_id.sale_dealer_id.id    
+            rec.user_id = (
+                rec.dealer_assignment_id.sale_dealer_id
+                if rec.dealer_assignment_id
+                else False
+            )
+
 
     def copy(self, default=None):
         # Prevent record duplication
@@ -1440,6 +1450,26 @@ class dealerShowroomSales(models.Model):
         return super(dealerShowroomSales, self).search_fetch(
             domain, field_names, offset, limit, order
         )
+
+    @api.onchange('dealer_id')
+    def _onchange_dealer_id(self):
+        # Clear only what belongs to another dealer. On a new record this also runs for the
+        # default values, and the salesman's own showroom must stay filled.
+        for rec in self:
+            if rec.dealer_showroom_id.dealer_id != rec.dealer_id:
+                rec.dealer_showroom_id = False
+            if rec.dealer_assignment_id.dealer_id != rec.dealer_id:
+                rec.dealer_assignment_id = False
+                rec.user_id = False
+
+    @api.onchange('dealer_showroom_id')
+    def _onchange_dealer_showroom_id(self):
+        for rec in self:
+            if rec.dealer_assignment_id.dealer_showroom_id != rec.dealer_showroom_id:
+                rec.dealer_assignment_id = False
+                rec.user_id = False
+
+
 class DealerShowroomSalesLine(models.Model):
     _name = 'dsales.showroom.sales.line'
     _description = 'Showroom Sales Line'
@@ -1644,3 +1674,4 @@ class DealerShowroomSalesLine(models.Model):
                 'default_qty': self.qty,
             }
         }
+

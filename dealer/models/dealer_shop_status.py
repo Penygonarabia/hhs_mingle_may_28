@@ -52,7 +52,7 @@ class dealerShopStatus(models.Model):
         'status_id',
         'attachment_id',
         string='Attachments',
-        default=lambda self: []
+        default=lambda self: [], required=True
     )
 
     user_id = fields.Many2one(
@@ -117,8 +117,14 @@ class dealerShopStatus(models.Model):
                 # Check coordinates exist
                 if not user_lat or not user_lon:
                     raise ValidationError("Cannot validate location: dealer coordinates missing.")
-                if not rec.dealer_showroom_id or not rec.dealer_showroom_id.latitude or not rec.showroom_id.longitude:
-                    raise ValidationError("Cannot validate location: Showroom coordinates missing.")
+                if (
+                        not rec.dealer_showroom_id
+                        or not rec.dealer_showroom_id.latitude
+                        or not rec.dealer_showroom_id.longitude
+                    ):
+                        raise ValidationError(
+                            "Cannot validate location: Showroom coordinates missing."
+                        )
 
                 # Optional: check city/district presence
                 if not rec.city_id:
@@ -278,8 +284,36 @@ class dealerShopStatus(models.Model):
 
                 
     def copy(self, default=None):
-        # Prevent record duplication
-        raise models.ValidationError("Duplicate option is disabled for this model.")
+        raise ValidationError(_("Duplicate option is disabled for this model."))
+
+    @api.onchange('dealer_id')
+    def _onchange_dealer_id(self):
+        # Clear only what belongs to another dealer. On a new record this also runs for the
+        # default values, and the salesman's own showroom must stay filled.
+        for rec in self:
+            if rec.dealer_showroom_id.dealer_id != rec.dealer_id:
+                rec.dealer_showroom_id = False
+            if rec.dealer_assignment_id.dealer_id != rec.dealer_id:
+                rec.dealer_assignment_id = False
+                rec.user_id = False
+
+
+    @api.onchange('dealer_showroom_id')
+    def _onchange_dealer_showroom_id(self):
+        for rec in self:
+            if rec.dealer_assignment_id.dealer_showroom_id != rec.dealer_showroom_id:
+                rec.dealer_assignment_id = False
+                rec.user_id = False
+
+
+    @api.onchange('dealer_assignment_id')
+    def _onchange_dealer_assignment_id(self):
+        for rec in self:
+            rec.user_id = (
+                rec.dealer_assignment_id.sale_dealer_id
+                if rec.dealer_assignment_id
+                else False
+            )
 
     # @api.model
     # def search_fetch(self, domain, field_names, offset=0, limit=None, order=None):

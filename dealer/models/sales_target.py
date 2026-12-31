@@ -81,6 +81,56 @@ class DealerSalesTarget(models.Model):
         'product.product',
         string='Model'
     )
+    model_numbers = fields.Text(
+        string='Model No.',
+        compute='_compute_model_numbers',
+        help="The model chosen on the target. When none is chosen, the models "
+             "of the approved sales counted in this entry."
+    )
+
+    @api.depends('product_id', 'dealer_id', 'dealer_showroom_id', 'sale_dealer_id',
+                 'franchise_id', 'group_id', 'subgroup_id', 'year', 'month')
+    def _compute_model_numbers(self):
+        # Entries made from approved sales are kept per sub group, not per
+        # model, so one entry can stand for several models.
+        sold = {}
+        ids = self.filtered(lambda t: not t.product_id)._origin.ids
+        if ids:
+            self.env.flush_all()
+            self.env.cr.execute("""
+                SELECT t.id,
+                       string_agg(DISTINCT m.code, ', ' ORDER BY m.code)
+                  FROM dealer_sales_target t
+                  JOIN dsales_showroom_sales s
+                    ON s.dealer_id = t.dealer_id
+                   AND s.dealer_showroom_id = t.dealer_showroom_id
+                   AND s.year = t.year::int
+                   AND s.month = t.month::int
+                   AND s.state = 'approved'
+                  JOIN dsales_assignment a
+                    ON a.id = s.dealer_assignment_id
+                   AND a.sale_dealer_id = t.sale_dealer_id
+                  JOIN dsales_showroom_sales_line l
+                    ON l.sales_id = s.id
+                   AND l.product_category_id IS NOT DISTINCT FROM t.franchise_id
+                   AND l.product_group_id IS NOT DISTINCT FROM t.group_id
+                   AND l.product_subgroup_id IS NOT DISTINCT FROM t.subgroup_id
+                  JOIN product_product p ON p.id = l.product_id
+                  JOIN product_template pt ON pt.id = p.product_tmpl_id
+                 CROSS JOIN LATERAL (
+                       SELECT COALESCE(NULLIF(p.default_code, ''),
+                                       to_jsonb(pt.name)->>'en_US') AS code
+                 ) m
+                 WHERE t.id IN %s
+                 GROUP BY t.id
+            """, [tuple(ids)])
+            sold = dict(self.env.cr.fetchall())
+        for rec in self:
+            product = rec.product_id
+            rec.model_numbers = (
+                (product.default_code or product.name) if product
+                else sold.get(rec._origin.id, False)
+            )
 
     # -------------------
     # Related / Display Fields

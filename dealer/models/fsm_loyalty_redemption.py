@@ -44,7 +44,7 @@ class FSMLoyaltyRedemption(models.Model):
         copy=False,
     )
 
-    date_time = fields.Datetime(default=fields.Datetime.now)
+    date_time = fields.Datetime(string='Date & Time',default=fields.Datetime.now, required=True)
 
     points_available = fields.Float(
         string="Available Points",
@@ -186,3 +186,9 @@ class FSMLoyaltyRedemption(models.Model):
          'CHECK(points_redeemed > 0)',
          'Redeemed points must be greater than zero.')
     ]
+
+
+    @api.onchange('dealer_id')
+    def _onchange_dealer_id(self):
+        self.dealer_showroom_id = False
+        self.salesman_id = False 

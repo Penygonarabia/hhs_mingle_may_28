@@ -45,16 +45,20 @@
         </field>
     </record>
 
-    <record id="view_partner_form_hide_fields_blockedcustomer" model="ir.ui.view">
+    <!-- Obsolete: machine_repair_management.view_partner_form_inherit_view was
+         removed (res_partner.xml emptied) and no partner form view displays
+         blocked_customer anymore, so there is nothing to hide. Inheriting the
+         deleted view raised "External ID not found" on upgrade. -->
+    <!-- <record id="view_partner_form_hide_fields_blockedcustomer" model="ir.ui.view">
         <field name="name">res.partner.form.hide.fields</field>
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="machine_repair_management.view_partner_form_inherit_view"/>
         <field name="arch" type="xml">
             <field name="blocked_customer" position="attributes">
                 <attribute name="invisible">1</attribute>
-            </field>           
+            </field>
         </field>
-    </record>
+    </record> -->
 
 <record id="view_partner_form_hide_fields_whatsapp" model="ir.ui.view">
         <field name="name">res.partner.form.hide.fields</field>

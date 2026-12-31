@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="product_category_form_inherit_dealer_floorsalesman" model="ir.ui.view">
+        <field name="name">product.category.form.inherit.dealer.floorsalesman</field>
+        <field name="model">product.category</field>
+        <field name="inherit_id" ref="machine_repair_management.view_move_form_prodcut_service_type"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='allowed_group_is_promoter']" position="after">
+                <field name="allowed_group_is_floorsalesman"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
