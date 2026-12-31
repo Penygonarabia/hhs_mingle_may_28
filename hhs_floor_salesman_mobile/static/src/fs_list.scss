@@ -194,10 +194,12 @@
         overflow: visible !important;
         .o_list_table { display: block !important; width: 100% !important; height: auto !important; overflow: visible !important; border: 0 !important; background: transparent !important; }
         thead, tfoot, .o_list_record_selector, tbody tr:not(.o_data_row):not(.o_group_header) { display: none !important; }
-        tbody { display: block; margin: 12px 16px; overflow: hidden; border: 1px solid $fs-line !important; border-radius: 16px; background: #fff; }
+        // width: an older theme gives every table part the full width, and the margin then pushed it off the screen
+        tbody { display: block; width: auto !important; margin: 12px 16px; overflow: hidden; border: 1px solid $fs-line !important; border-radius: 16px; background: #fff; }
         tr.o_group_header { display: flex; background: $fs-soft !important; th, td { flex: 1 1 auto; border: 0 !important; background: none !important; } }
         tr.o_data_row {
             display: flex !important;
+            width: auto !important;
             flex-wrap: wrap;
             align-items: center;
             gap: 2px 8px;

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "HHS Floor Salesman Mobile",
-    "version": "17.0.1.24.0",
+    "version": "17.0.1.25.0",
     "category": "Sales",
     "summary": "Phone design for Update Sales and Update Shop Status; the dealer module's rules are unchanged",
     "author": "HHS",
@@ -12,6 +12,7 @@
         "web.assets_backend": [
             "hhs_floor_salesman_mobile/static/src/fs_kanban.js",
             "hhs_floor_salesman_mobile/static/src/fs_screen.js",
+            "hhs_floor_salesman_mobile/static/src/fs_loading.js",
             "hhs_floor_salesman_mobile/static/src/fs_form.js",
             "hhs_floor_salesman_mobile/static/src/fs_popups.js",
             "hhs_floor_salesman_mobile/static/src/fs_templates.xml",
