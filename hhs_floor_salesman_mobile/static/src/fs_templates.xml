@@ -44,6 +44,12 @@
         </xpath>
     </t>
 
+    <t t-name="hhs_floor_salesman_mobile.StatementRenderer" t-inherit="web.ListRenderer" t-inherit-mode="primary">
+        <xpath expr="//t[@t-if='showNoContentHelper']" position="replace">
+            <t t-if="showNoContentHelper" t-call="web.NoContentHelper"/>
+        </xpath>
+    </t>
+
     <t t-name="hhs_floor_salesman_mobile.MoreBar">
         <FsBar t-if="screen.more and env.isSmall"/>
     </t>

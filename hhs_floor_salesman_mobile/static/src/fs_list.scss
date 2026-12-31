@@ -182,6 +182,13 @@
     .o_hhs_fs_shade:has(+ .o_hhs_fs_languages) { z-index: 1055; }
 }
 
+// Another add-on (machine_repair_management) hides the message of an empty list everywhere: not on the statement,
+// on a phone or a computer. The empty table behind the message goes instead.
+.o_list_view.o_hhs_fs_statement:not(#_) {
+    .o_view_nocontent { display: flex !important; }
+    .o_list_renderer:has(> .o_view_nocontent) { position: static !important; > .o_list_table { display: none !important; } }
+}
+
 // ---- the List view on a phone: each sale as one compact row, same columns ----
 @media (max-width: 767.98px) {
     body.o_hhs_fs .o_list_view .o_list_renderer:not(#_) {
@@ -196,6 +203,7 @@
         thead, tfoot, .o_list_record_selector, tbody tr:not(.o_data_row):not(.o_group_header) { display: none !important; }
         // width: an older theme gives every table part the full width, and the margin then pushed it off the screen
         tbody { display: block; width: auto !important; margin: 12px 16px; overflow: hidden; border: 1px solid $fs-line !important; border-radius: 16px; background: #fff; }
+        tbody:not(:has(tr.o_data_row, tr.o_group_header)) { display: none !important; } // no empty card behind "No data to display"
         tr.o_group_header { display: flex; background: $fs-soft !important; th, td { flex: 1 1 auto; border: 0 !important; background: none !important; } }
         tr.o_data_row {
             display: flex !important;
