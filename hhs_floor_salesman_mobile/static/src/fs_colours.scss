@@ -1,6 +1,14 @@
 // The web page's own colours, from the application theme
 // (clarity_backend_theme_bits/static/src/scss/primary_variable.scss): change them there and
-// these screens follow.
+// these screens follow. The same colours are repeated here for a server whose theme is older and does not
+// have these names: one unknown name stops the styles of every page. "!default" is used only when missing.
+$cl-primary-teal-pop: #4bc2c6 !default;
+$cl-primary-teal: #3f9ea2 !default;
+$cl-accent-green: #00c292 !default;
+$cl-tint-teal: #dff1f3 !default;
+$cl-tint-teal-mist: #f3f9fb !default;
+$cl-text-dark: #282828 !default;
+$cl-sidebar-dark: #27384c !default;
 $fs-bar: $cl-primary-teal-pop;      // top bar
 $fs-teal: $cl-primary-teal;         // titles and main buttons
 $fs-green: $cl-accent-green;        // outlined buttons and icons
