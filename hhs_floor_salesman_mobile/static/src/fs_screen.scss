@@ -242,6 +242,22 @@ $fs-clear: calc(80px + env(safe-area-inset-bottom)); // the bottom bar
         > .o_control_panel { flex: 0 0 auto; }
         > .o_content { flex: 1 1 0 !important; height: auto !important; min-height: 0; max-height: none !important; overflow: auto !important; }
     }
+    // A form has one more box between the page and its content. Left to an older theme it grew as tall as the
+    // form with nothing to scroll it, and Item Details of a sale was out of reach below the Submit button.
+    body.o_hhs_fs .o_action_manager .o_form_view.o_action:not(#_) {
+        height: 100% !important;
+        background: $fs-page !important;
+        overflow: hidden !important;
+        > .o_form_view_container {
+            display: flex !important;
+            flex-direction: column;
+            width: 100% !important;
+            height: 100% !important;
+            min-height: 0;
+            > .o_control_panel { flex: 0 0 auto; }
+            > .o_content { flex: 1 1 0 !important; height: auto !important; min-height: 0; max-height: none !important; overflow: hidden auto !important; }
+        }
+    }
 
     // Odoo's "Loading" mark covered the page name: a moving bar under the top bar instead (fs_loading.js)
     body.o_hhs_fs .o_loading_indicator:not(#_) { display: none !important; }
@@ -579,7 +595,7 @@ $fs-clear: calc(80px + env(safe-area-inset-bottom)); // the bottom bar
         .o_pivot_buttons .btn-primary { background: $fs-teal !important; color: #fff !important; }
         .o_pivot_buttons .btn:not(.btn-primary) { background: $fs-soft !important; color: $fs-teal !important; }
         .o_pivot { margin: 0 16px $fs-clear; overflow-x: auto; border: 1px solid $fs-line; border-radius: 16px; background: #fff; }
-        table { margin: 0; }
+        table { min-width: 100%; margin: 0; } // a narrow report fills its card
         thead th { background: $fs-soft !important; }
         th, td { padding-block: 10px !important; padding-inline-end: 12px !important; color: $fs-text; } // the start padding shows the level
         th i { color: $fs-teal; }

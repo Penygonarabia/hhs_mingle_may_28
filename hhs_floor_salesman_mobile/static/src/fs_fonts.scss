@@ -35,9 +35,16 @@ $fs-font: "Fs Poppins", sans-serif;
             .popover, .o_popover, .o_datetime_picker, .tooltip, .o-tooltip):not(.fa, .oi, [class*=" oi-"], [class^="oi-"], [class*=" fa-"], [class^="fa-"]) {
             font-family: $fs-font !important;
         }
-        // an iPhone never shows the web's own scroll bars, Android does
+        // small boxes and rows of chips show no scroll bar...
         *, &::-webkit-scrollbar { scrollbar-width: none; }
         *::-webkit-scrollbar { display: none; }
+        // ...but a page, a popup or a menu longer than the screen shows a thin one, so that it is plain there is more.
+        // An iPhone draws its own while the page moves.
+        :is(.o_action_manager .o_content, .modal .modal-body, .modal .o_content, .o_hhs_fs_more):not(#_) {
+            scrollbar-width: auto;
+            &::-webkit-scrollbar { display: block; width: 5px; height: 0; background: transparent; }
+            &::-webkit-scrollbar-thumb { border-radius: 5px; background: rgba($fs-teal, .65); }
+        }
         // below 16px an iPhone zooms the page when the field is touched
         input, select, textarea { font-size: 16px !important; }
         // an iPhone paints a locked field paler and rounds or shades its own controls

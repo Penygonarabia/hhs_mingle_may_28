@@ -106,6 +106,9 @@
             &:checked { background-color: $fs-teal; background-position: 100% 50%; }
         }
 
+        // a list without a line left a grey stroke under Add Item
+        [name="line_ids"] .o_list_table:not(:has(.o_data_row)):not(#_):not(#_) { display: none !important; }
+
         // files
         .o_field_many2many_binary {
             width: 100% !important;
@@ -115,6 +118,9 @@
             .o_attachments { display: flex; flex-direction: column; gap: 8px; }
             .o_attachment { width: 100% !important; margin: 0 !important; padding: 0 !important; }
             .o_attachment_wrap { min-height: 52px; border: 1px solid $fs-line; border-radius: 12px; background: #fff; }
+            // the cross to take a file off came only under a mouse pointer, so a phone never showed it
+            .o_attachment_delete:not(#_) { inset-inline: auto 0 !important; border-radius: 12px; background: transparent !important; &, * { color: $fs-red !important; } transform: none !important; }
+            .o_attachment:has(.o_attachment_delete) .o_attachment_uploaded { display: none !important; }
             .o_file_input_trigger, .oe_add { display: block; width: 100%; }
             .o_attach:not(#_) {
                 width: 100%;
