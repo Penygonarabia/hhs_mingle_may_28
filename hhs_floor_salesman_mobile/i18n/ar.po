@@ -1,0 +1,238 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* hhs_floor_salesman_mobile
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 17.0-20260908\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 09:38+0000\n"
+"PO-Revision-Date: 2026-12-29 09:38+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_status_kanban
+msgid "<i class=\"fa fa-flag\" role=\"img\" aria-label=\"Priority\"/> Priority"
+msgstr "<i class=\"fa fa-flag\" role=\"img\" aria-label=\"Priority\"/> الأولوية"
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_form
+msgid "<i class=\"fa fa-info-circle\" role=\"img\" aria-label=\"Note\"/>"
+msgstr ""
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_status_kanban
+msgid "<i class=\"fa fa-paperclip\" role=\"img\" aria-label=\"Attachments\"/>"
+msgstr ""
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_form
+msgid "<i class=\"fa fa-times-circle\" role=\"img\" aria-label=\"Rejected\"/>"
+msgstr ""
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_kanban.js:0
+#, python-format
+msgid "All"
+msgstr "الكل"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_kanban.js:0
+#, python-format
+msgid "Approved"
+msgstr "معتمد"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_kanban.js:0
+#, python-format
+msgid "Draft"
+msgstr "مسودة"
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_form
+msgid "Edit Item"
+msgstr "تعديل الصنف"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_templates.xml:0
+#, python-format
+msgid "Invoices today"
+msgstr "فواتير اليوم"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_templates.xml:0
+#, python-format
+msgid "More"
+msgstr "المزيد"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_kanban.js:0
+#, python-format
+msgid "New sale"
+msgstr "بيع جديد"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_kanban.js:0
+#, python-format
+msgid "New update"
+msgstr "تحديث جديد"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_templates.xml:0
+#, python-format
+msgid "Points entered"
+msgstr "النقاط المدخلة"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_templates.xml:0
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_form
+#, python-format
+msgid "Points:"
+msgstr "النقاط:"
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_form
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_kanban
+msgid "Qty:"
+msgstr "الكمية:"
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_kanban
+msgid "Reason:"
+msgstr "السبب:"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_kanban.js:0
+#, python-format
+msgid "Rejected"
+msgstr "مرفوض"
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_form
+msgid "Remove"
+msgstr "حذف"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_kanban.js:0
+#, python-format
+msgid "Sales"
+msgstr "المبيعات"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_templates.xml:0
+#, python-format
+msgid "Save"
+msgstr "حفظ"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_kanban.js:0
+#, python-format
+msgid "Shop status"
+msgstr "حالة المعرض"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_kanban.js:0
+#, python-format
+msgid "Submitted"
+msgstr "مُرسل"
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_form
+msgid ""
+"The quantity is at or over the limit, so this sale goes to the manager for "
+"approval."
+msgstr "الكمية وصلت إلى الحد المسموح أو تجاوزته، لذلك يُرسل هذا البيع إلى المدير للاعتماد."
+
+#. module: hhs_floor_salesman_mobile
+#: model_terms:ir.ui.view,arch_db:hhs_floor_salesman_mobile.view_sales_form
+msgid "This sale was rejected."
+msgstr "تم رفض هذا البيع."
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_templates.xml:0
+#, python-format
+msgid "Units today"
+msgstr "وحدات اليوم"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_templates.xml:0
+#, python-format
+msgid "Units:"
+msgstr "الوحدات:"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_screen.js:0
+#, python-format
+msgid "Filter and group"
+msgstr "التصفية والتجميع"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_screen.js:0
+#, python-format
+msgid "Messages"
+msgstr "الرسائل"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_screen.js:0
+#, python-format
+msgid "Activities"
+msgstr "الأنشطة"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_screen.js:0
+#, python-format
+msgid "Date and time"
+msgstr "التاريخ والوقت"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_screen.js:0
+#, python-format
+msgid "Choose"
+msgstr "اختر"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_templates.xml:0
+#, python-format
+msgid "Language"
+msgstr "اللغة"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_form.js:0
+#, python-format
+msgid "Saved at %s"
+msgstr "تم الحفظ الساعة %s"
+
+#. module: hhs_floor_salesman_mobile
+#. odoo-javascript
+#: code:addons/hhs_floor_salesman_mobile/static/src/fs_form.js:0
+#, python-format
+msgid "Press Submit when the sale is complete."
+msgstr "اضغط Submit عند اكتمال البيع."

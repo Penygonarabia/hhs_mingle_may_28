@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- While the app loads on a salesman's phone, the outline of the page instead of a blank one.
+         The mark only turns on a style (fs_screen.scss, phones only); fs_screen.js takes it away. -->
+    <template id="webclient_bootstrap" name="Floor Salesman loading screen" inherit_id="web.webclient_bootstrap">
+        <xpath expr="//t[@t-set='head_web']" position="before">
+            <t t-set="hhs_fs_start" t-value="request.env.user.has_group('dealer.group_dealer_user')"/>
+        </xpath>
+        <!-- the same script, only not holding back the outline: it still runs before the page is ready -->
+        <xpath expr="//t[@t-call-assets='web.assets_web']" position="replace">
+            <t t-if="hhs_fs_start" t-call-assets="web.assets_web" defer_load="True"/>
+            <t t-else="" t-call-assets="web.assets_web"/>
+        </xpath>
+        <xpath expr="//t[@t-set='body_classname']" position="after">
+            <t t-if="hhs_fs_start" t-set="body_classname" t-value="'o_web_client o_hhs_fs_start'"/>
+            <!-- Safari draws nothing before a page has some real content: this bar, where the page name comes -->
+            <img t-if="hhs_fs_start" class="o_hhs_fs_outline" alt="" width="150" height="20" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='20'%3E%3Crect width='150' height='20' rx='6' fill='%23dfeff1'/%3E%3C/svg%3E"/>
+        </xpath>
+    </template>
+</odoo>

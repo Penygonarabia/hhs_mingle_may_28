@@ -1,0 +1,14 @@
+// The web page's own colours, from the application theme
+// (clarity_backend_theme_bits/static/src/scss/primary_variable.scss): change them there and
+// these screens follow.
+$fs-bar: $cl-primary-teal-pop;      // top bar
+$fs-teal: $cl-primary-teal;         // titles and main buttons
+$fs-green: $cl-accent-green;        // outlined buttons and icons
+$fs-soft: $cl-tint-teal;            // table heads, soft buttons
+$fs-page: $cl-tint-teal-mist;       // page behind the cards, read-only fields
+$fs-text: $cl-text-dark;
+$fs-menu: $cl-sidebar-dark;         // side menu
+$fs-line: #dee2e6;
+$fs-field: #b9cbd3;
+$fs-muted: #495057;
+$fs-red: #b3261e;

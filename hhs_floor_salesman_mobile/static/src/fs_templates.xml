@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="hhs_floor_salesman_mobile.KanbanView" t-inherit="web.KanbanView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-set-slot='control-panel-additional-actions']/CogMenu" position="before">
+            <button t-if="env.isSmall and canCreate" type="button" class="btn o_hhs_fs_new_top" t-att-aria-label="newLabel" t-on-click="() => this.createRecord()">
+                <t t-call="hhs_floor_salesman_mobile.NewIcon"/>
+            </button>
+        </xpath>
+        <xpath expr="//t[@t-component='props.Renderer']" position="before">
+            <FsHead t-if="env.isSmall" list="model.root" resModel="props.resModel"/>
+        </xpath>
+        <xpath expr="//t[@t-component='props.Renderer']" position="after">
+            <FsBar t-if="env.isSmall" resModel="props.resModel"/>
+        </xpath>
+    </t>
+
+    <t t-name="hhs_floor_salesman_mobile.Head">
+        <div class="o_hhs_fs_head" t-if="isSales or showroom">
+            <div t-if="showroom" class="o_hhs_fs_place"><i class="fa fa-map-marker" aria-hidden="true"/> <t t-esc="showroom"/></div>
+            <div t-if="isSales" class="o_hhs_fs_stats">
+                <div><b t-esc="today.sales"/><span>Invoices today</span></div>
+                <div><b t-esc="today.qty"/><span>Units today</span></div>
+                <div><b t-esc="today.points"/><span>Points entered</span></div>
+            </div>
+        </div>
+        <div t-if="isSales" class="o_hhs_fs_chips" t-ref="chips">
+            <button t-foreach="states" t-as="s" t-key="s.value" type="button"
+                    t-att-class="{ active: activeState === s.value }" t-att-aria-pressed="activeState === s.value ? 'true' : 'false'"
+                    t-on-click="() => this.pick(s)" t-esc="s.label"/>
+        </div>
+    </t>
+
+    <t t-name="hhs_floor_salesman_mobile.ListView" t-inherit="web.ListView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-set-slot='control-panel-additional-actions']/CogMenu" position="before">
+            <button t-if="env.isSmall and activeActions.create" type="button" class="btn o_hhs_fs_new_top" t-att-aria-label="newLabel" t-on-click="() => this.createRecord()">
+                <t t-call="hhs_floor_salesman_mobile.NewIcon"/>
+            </button>
+        </xpath>
+        <xpath expr="//t[@t-component='props.Renderer']" position="before">
+            <FsHead t-if="env.isSmall" list="model.root" resModel="props.resModel"/>
+        </xpath>
+        <xpath expr="//t[@t-component='props.Renderer']" position="after">
+            <FsBar t-if="env.isSmall" resModel="props.resModel"/>
+        </xpath>
+    </t>
+
+    <t t-name="hhs_floor_salesman_mobile.MoreBar">
+        <FsBar t-if="screen.more and env.isSmall"/>
+    </t>
+
+    <t t-name="hhs_floor_salesman_mobile.Languages">
+        <t t-if="screen.languages and env.isSmall">
+            <div class="o_hhs_fs_shade" t-on-click="close"/>
+            <div class="o_hhs_fs_more o_hhs_fs_languages" role="dialog" aria-label="Language">
+                <header>
+                    <span>Language</span>
+                    <button type="button" aria-label="Close" t-on-click="close"><i class="oi oi-close" aria-hidden="true"/></button>
+                </header>
+                <button t-foreach="screen.languages" t-as="lang" t-key="lang.code" type="button"
+                        t-att-class="{ active: lang.code === current }" t-att-aria-pressed="lang.code === current ? 'true' : 'false'"
+                        t-on-click="() => this.pick(lang.code)">
+                    <t t-esc="lang.name"/><i t-if="lang.code === current" class="fa fa-check" aria-hidden="true"/>
+                </button>
+            </div>
+        </t>
+    </t>
+
+    <t t-name="hhs_floor_salesman_mobile.NewIcon">
+        <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+        </svg>
+    </t>
+
+    <t t-name="hhs_floor_salesman_mobile.Bar">
+        <t t-if="state.more">
+            <div class="o_hhs_fs_shade" t-on-click="() => state.more = false"/>
+            <div class="o_hhs_fs_more" role="dialog" aria-label="More">
+                <header>
+                    <span>More</span>
+                    <button type="button" aria-label="Close" t-on-click="() => state.more = false"><i class="oi oi-close" aria-hidden="true"/></button>
+                </header>
+                <button t-foreach="others" t-as="menu" t-key="menu.id" type="button" t-on-click="() => this.open(menu)">
+                    <t t-esc="menu.name"/><i class="oi oi-chevron-right" aria-hidden="true"/>
+                </button>
+            </div>
+        </t>
+        <nav class="o_hhs_fs_bar o_hhs_fs_tabs">
+            <button t-foreach="tabs" t-as="tab" t-key="tab.xmlid" type="button"
+                    t-att-class="{ active: tab.xmlid === current }" t-on-click="() => this.open(tab.menu)">
+                <i aria-hidden="true">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path t-att-d="tab.icon"/></svg>
+                </i>
+                <span t-esc="tab.label"/>
+            </button>
+            <button t-if="others.length" type="button" t-att-class="{ active: !current }" t-att-aria-expanded="state.more ? 'true' : 'false'" t-on-click="() => state.more = !state.more">
+                <i class="fa fa-ellipsis-h" aria-hidden="true"/><span>More</span>
+            </button>
+        </nav>
+    </t>
+
+    <t t-name="hhs_floor_salesman_mobile.Totals">
+        <div t-if="lines.length" class="o_hhs_fs_totals">
+            <span>Units: <b t-esc="sum('qty')"/></span>
+            <span>Points: <b t-esc="sum('fsm_loyalty_points')"/></span>
+        </div>
+    </t>
+
+    <t t-name="hhs_floor_salesman_mobile.FormView" t-inherit="web.FormView" t-inherit-mode="primary">
+        <xpath expr="//t[@t-component='props.Renderer'][@archInfo='archInfo']" position="before">
+            <t t-set="saved" t-value="savedNotice"/>
+            <div t-if="saved" class="o_hhs_fs_notice o_hhs_fs_notice_green" role="status">
+                <i class="fa fa-check-circle" aria-hidden="true"/>
+                <div><b t-esc="saved.title"/><div t-if="saved.next" t-esc="saved.next"/></div>
+            </div>
+        </xpath>
+    </t>
+
+    <t t-name="hhs_floor_salesman_mobile.Save">
+        <button type="button" class="btn o_hhs_fs_save" t-ref="root" t-on-click="save">Save</button>
+    </t>
+</templates>

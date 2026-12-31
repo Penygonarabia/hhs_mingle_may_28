@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Design only. The views below are used by the salesman's "Update Sales" menu alone.
+         The form is a primary copy of the dealer form, so its fields, buttons, read-only
+         rules and server checks stay those of the dealer module. -->
+    <record id="view_sales_kanban" model="ir.ui.view">
+        <field name="name">dsales.showroom.sales.kanban.hhs.mobile</field>
+        <field name="model">dsales.showroom.sales</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban js_class="hhs_fs_kanban" class="o_hhs_fs_list">
+                <field name="invoice_no"/>
+                <field name="date_time"/>
+                <field name="dealer_showroom_id"/>
+                <field name="total_qty"/>
+                <field name="state"/>
+                <field name="reject_reason"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click o_hhs_fs_card o_hhs_fs_with_icon">
+                            <span class="o_hhs_fs_mark"><i class="fa fa-file-text-o" aria-hidden="true"/></span>
+                            <div class="o_hhs_fs_row">
+                                <strong class="o_hhs_fs_title"><t t-esc="record.invoice_no.value"/></strong>
+                                <span t-attf-class="badge rounded-pill text-bg-{{ {'draft': 'info', 'submitted': 'warning', 'approved': 'success', 'rejected': 'danger'}[record.state.raw_value] }}"><t t-esc="record.state.value"/></span>
+                            </div>
+                            <div class="o_hhs_fs_row o_hhs_fs_muted">
+                                <span><t t-esc="luxon.DateTime.fromISO(record.date_time.raw_value).toFormat('d MMM yyyy, HH:mm')"/></span>
+                                <span t-if="record.total_qty.raw_value">Qty: <t t-esc="record.total_qty.value"/></span>
+                            </div>
+                            <div t-if="record.state.raw_value == 'rejected' and record.reject_reason.value" class="o_hhs_fs_reason o_hhs_fs_wide">
+                                Reason: <t t-esc="record.reject_reason.value"/>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- the dealer list, with the phone head and bottom bar around it -->
+    <record id="view_sales_tree" model="ir.ui.view">
+        <field name="name">dsales.showroom.sales.tree.hhs.mobile</field>
+        <field name="model">dsales.showroom.sales</field>
+        <field name="inherit_id" ref="dealer.view_tree_dealer_showroom_sales"/>
+        <field name="mode">primary</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="attributes">
+                <attribute name="js_class">hhs_fs_list</attribute>
+                <attribute name="class" add="o_hhs_fs_list" separator=" "/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_sales_form" model="ir.ui.view">
+        <field name="name">dsales.showroom.sales.form.hhs.mobile</field>
+        <field name="model">dsales.showroom.sales</field>
+        <field name="inherit_id" ref="dealer.view_form_dealer_showroom_sales"/>
+        <field name="mode">primary</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="js_class">hhs_fs_form</attribute>
+                <attribute name="class" add="o_hhs_fs_form" separator=" "/>
+            </xpath>
+            <xpath expr="//sheet/*[1]" position="before">
+                <div class="o_hhs_fs_notice o_hhs_fs_notice_red" invisible="state != 'rejected'">
+                    <i class="fa fa-times-circle" role="img" aria-label="Rejected"/>
+                    <div>This sale was rejected. <field name="reject_reason" readonly="1" nolabel="1"/></div>
+                </div>
+                <div class="o_hhs_fs_notice" invisible="not requires_approval or state != 'draft'">
+                    <i class="fa fa-info-circle" role="img" aria-label="Note"/>
+                    <div>The quantity is at or over the limit, so this sale goes to the manager for approval.</div>
+                </div>
+            </xpath>
+            <!-- phone: the same lines as cards; wider screens keep the table -->
+            <xpath expr="//field[@name='line_ids'][1]" position="attributes">
+                <attribute name="mode">tree,kanban</attribute>
+            </xpath>
+            <xpath expr="//field[@name='line_ids'][1]/tree" position="after">
+                <kanban create="0" edit="0" delete="1" limit="200" class="o_hhs_fs_items">
+                    <field name="product_category_id"/>
+                    <field name="product_group_id"/>
+                    <field name="product_subgroup_id"/>
+                    <field name="product_id" context="{'show_only_default_code': True}"/>
+                    <field name="product_name"/>
+                    <field name="qty"/>
+                    <field name="fsm_loyalty_points"/>
+                    <templates>
+                        <t t-name="kanban-box">
+                            <div class="oe_kanban_global_click o_hhs_fs_card">
+                                <div class="o_hhs_fs_row">
+                                    <strong class="o_hhs_fs_title"><t t-esc="record.product_category_id.value"/></strong>
+                                    <span class="o_hhs_fs_tools">
+                                        <button name="action_edit_wizard" type="object" class="o_hhs_fs_icon" title="Edit Item" aria-label="Edit Item"><i class="fa fa-pencil"/></button>
+                                        <a t-if="!read_only_mode" type="delete" role="button" href="#" class="o_hhs_fs_icon o_hhs_fs_red" title="Remove" aria-label="Remove"><i class="fa fa-trash-o"/></a>
+                                    </span>
+                                </div>
+                                <div class="o_hhs_fs_name"><t t-esc="record.product_group_id.value"/> / <t t-esc="record.product_subgroup_id.value"/></div>
+                                <div class="o_hhs_fs_name text-truncate" t-att-title="record.product_id.value + (record.product_name.value ? ' / ' + record.product_name.value : '')"><t t-esc="record.product_id.value"/><t t-if="record.product_name.value"> / <t t-esc="record.product_name.value"/></t></div>
+                                <div class="o_hhs_fs_row o_hhs_fs_figures">
+                                    <span>Qty: <b><t t-esc="record.qty.value"/></b></span>
+                                    <span>Points: <b><t t-esc="record.fsm_loyalty_points.value"/></b></span>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </xpath>
+            <xpath expr="//field[@name='line_ids'][1]" position="after">
+                <widget name="hhs_fs_totals"/>
+            </xpath>
+            <!-- phone: Save (Odoo's own save, also the cloud icon at the top) beside the dealer's Submit -->
+            <xpath expr="//sheet" position="inside">
+                <div class="mobvw o_hhs_fs_foot" invisible="state != 'draft'">
+                    <widget name="hhs_fs_save"/>
+                </div>
+            </xpath>
+            <xpath expr="//div[hasclass('o_hhs_fs_foot')]" position="inside">
+                <xpath expr="//button[@name='action_submit'][hasclass('mobile-full-btn')]/.." position="move"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- views set here win over the action's own view_id; removing this module
+         removes them and the dealer screens come back -->
+    <record id="action_sales_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_sales_kanban"/>
+        <field name="act_window_id" ref="dealer.action_dealer_sales_mobile"/>
+    </record>
+    <record id="action_sales_tree" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">tree</field>
+        <field name="view_id" ref="view_sales_tree"/>
+        <field name="act_window_id" ref="dealer.action_dealer_sales_mobile"/>
+    </record>
+    <record id="action_sales_form" model="ir.actions.act_window.view">
+        <field name="sequence">3</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_sales_form"/>
+        <field name="act_window_id" ref="dealer.action_dealer_sales_mobile"/>
+    </record>
+
+    <!-- the Model popup: number and name, without the pictures, which cost one request each -->
+    <record id="view_product_kanban" model="ir.ui.view">
+        <field name="name">product.product.kanban.hhs.floor.salesman</field>
+        <field name="model">product.product</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <field name="default_code"/>
+                <field name="name"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click">
+                            <strong><t t-esc="record.default_code.value or record.name.value"/></strong>
+                            <div t-if="record.default_code.value" class="o_hhs_fs_muted"><t t-esc="record.name.value"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- a class, so the popup can be laid out as a bottom sheet on a phone, and the
+         Model popup above; its domain is not touched -->
+    <record id="view_item_wizard_form" model="ir.ui.view">
+        <field name="name">dealer.sales.line.wizard.form.hhs.mobile</field>
+        <field name="model">dealer.sales.line.wizard</field>
+        <field name="inherit_id" ref="dealer.dealer_sales_line_wizard_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="class" add="o_hhs_fs_sheet" separator=" "/>
+            </xpath>
+            <xpath expr="//field[@name='product_id']" position="attributes">
+                <attribute name="context">{'show_only_default_code': True, 'kanban_view_ref': 'hhs_floor_salesman_mobile.view_product_kanban'}</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

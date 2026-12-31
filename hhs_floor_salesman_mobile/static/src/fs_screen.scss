@@ -1,0 +1,573 @@
+// Everything around the salesman's pages on a phone: top bar, page name row, side menu,
+// popups and drop-downs. body.o_hhs_fs is set by fs_screen.js on those pages only.
+$fs-shade: rgba(20, 32, 46, .45);
+$fs-rise: o_hhs_fs_up .24s cubic-bezier(.2, .8, .2, 1);
+$fs-clear: calc(80px + env(safe-area-inset-bottom)); // the bottom bar
+
+@mixin fs-close {
+    box-sizing: border-box !important;
+    display: flex;
+    flex: 0 0 44px;
+    align-items: center;
+    justify-content: center;
+    width: 44px !important;
+    height: 44px !important;
+    min-height: 0 !important;
+    margin: 0 -8px 0 0 !important;
+    padding: 0 !important;
+    border: 6px solid transparent !important;
+    border-radius: 50% !important;
+    background: $fs-soft padding-box !important;
+    color: $fs-teal !important;
+    font-size: 14px !important;
+    opacity: 1 !important;
+}
+
+@keyframes o_hhs_fs_load { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+@keyframes o_hhs_fs_up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+    .o_hhs_fs_more, .o_hhs_fs .modal-content, .o_hhs_fs .o-dropdown--menu { animation: none !important; }
+}
+
+.o_hhs_fs_outline { display: none; }
+// the outline of the page while the app loads; it goes by itself should the app never start
+@keyframes o_hhs_fs_gone { to { visibility: hidden; } }
+@media (max-width: 767.98px) {
+    body.o_hhs_fs_start:not(#_)::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 1049; // over the side menu, under messages
+        pointer-events: none;
+        background:
+            linear-gradient($fs-bar, $fs-bar) 0 0 / 100% 56px no-repeat,
+            linear-gradient($fs-soft, $fs-soft) 16px 150px / calc(100% - 32px) 68px no-repeat,
+            linear-gradient(#fff, #fff) 0 0 / 100% 234px no-repeat,
+            linear-gradient($fs-page, $fs-page) 0 234px / 100% 66px no-repeat,
+            linear-gradient(#fff 76px, transparent 76px) 16px 300px / calc(100% - 32px) 88px repeat-y,
+            $fs-page;
+        animation: o_hhs_fs_gone 0s 30s forwards;
+    }
+    .o_hhs_fs_start .o_loading_indicator { display: none !important; }
+    .o_hhs_fs_start .o_hhs_fs_outline { display: block; position: fixed; top: 78px; inset-inline-start: 16px; z-index: 1050; pointer-events: none; animation: o_hhs_fs_gone 0s 30s forwards; }
+    body.o_hhs_fs_start:not(#_)::after {
+        content: "";
+        position: fixed;
+        inset: 56px 0 auto;
+        z-index: 1050;
+        height: 3px;
+        pointer-events: none;
+        background: $fs-soft linear-gradient(90deg, transparent, $fs-teal, transparent) no-repeat 0 0 / 40% 100%;
+        animation: o_hhs_fs_load 1s linear infinite, o_hhs_fs_gone 0s 30s forwards;
+    }
+}
+
+@media (max-width: 767.98px) {
+    body.o_hhs_fs .o_main_navbar:not(.primary-nav):not(#_) {
+        --o-navbar-height: 56px;
+        height: 56px !important;
+        min-width: 0 !important;
+        padding: 0 8px !important;
+        border: 0 !important;
+        background: $fs-bar !important;
+
+        .sidebar-toggler { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 !important; }
+        .sidebar-toggle-bits {
+            display: flex;
+            flex-shrink: 0;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            margin: 0 !important;
+            border-radius: 12px;
+            &:active { background: rgba(#fff, .12); }
+            i { font-size: 20px !important; color: #fff !important; }
+        }
+        .cl-navbar-breadcrumb {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            height: 100%;
+            margin: 0 !important;
+            margin-inline-start: 4px !important;
+            background: transparent !important;
+        }
+        .cl-bc-item {
+            overflow: hidden;
+            color: #fff !important;
+            font-size: 16px !important;
+            font-weight: 600;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        // language, messages and activities: three equal, plain icon buttons
+        .o_menu_systray { align-items: center; gap: 2px; height: 100%; padding: 0 !important; }
+        .o_menu_systray > .o-dropdown, .new_icon { margin: 0 !important; padding: 0 !important; }
+        .o_menu_systray > .o-dropdown > button.dropdown-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px !important;
+            height: 44px !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 12px !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            &:active, &.show { background: rgba(#fff, .12) !important; }
+            i { color: #fff !important; font-size: 19px !important; }
+            .badge {
+                top: 3px !important;
+                right: 2px !important;
+                left: auto !important;
+                margin: 0 !important;
+                padding: 3px 6px !important;
+                border-radius: 999px !important;
+                background: $fs-text !important;
+                color: #fff !important;
+                font-size: 11px;
+                transform: none !important;
+            }
+        }
+        // the same language list, shown as a globe
+        #language_select_div { margin: 0 !important; }
+        .new_icon select {
+            appearance: none;
+            width: 44px !important;
+            height: 44px !important;
+            padding: 0 !important;
+            border: 0 !important;
+            border-radius: 12px;
+            background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.8'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18'/%3E%3C/svg%3E") no-repeat center / 21px 21px !important;
+            color: transparent !important;
+            pointer-events: none; // the tap opens our own sheet, see fs_screen.js
+        }
+    }
+
+
+    // the page name row
+    body.o_hhs_fs .o_action_manager .o_control_panel:not(#_) {
+        padding: 10px 16px !important;
+        border: 0 !important;
+        background: #fff !important;
+        .o_control_panel_main { flex-wrap: wrap !important; align-items: center; gap: 8px !important; }
+        .o_control_panel_breadcrumbs { flex: 1 1 0 !important; width: auto !important; min-width: 0; margin: 0 !important; }
+        .o_control_panel_navigation { flex: 0 0 auto !important; flex-wrap: nowrap !important; width: auto !important; gap: 8px !important; }
+        .o_control_panel_actions:empty { display: none !important; }
+        .o_control_panel_main_buttons { display: none !important; } // New is the square beside the page name
+        .o_cp_pager:not(:has(button:not(:disabled))) { display: none !important; } // one page only
+        .o_breadcrumb { flex: 1 1 auto; align-items: center; min-width: 0; > .d-flex { flex: 1 1 auto; min-width: 0; } }
+        // Save is the button at the bottom, which presses this icon; Discard stays here
+        .o_form_button_save, .o_form_status_indicator_buttons.invisible { display: none !important; }
+        .o_form_status_indicator { flex: 0 0 auto; display: flex; flex-wrap: nowrap; align-items: center; }
+        .o_back_button, .o_form_button_cancel, .o_cp_action_menus .btn { min-width: 38px !important; width: 38px !important; padding: 0 !important; margin: 0 !important; }
+        .o_breadcrumb .text-truncate { white-space: normal !important; line-height: 1.25; } // long names in full, on two lines
+        .o_breadcrumb, .o_breadcrumb span:not(.dropdown-item) { color: $fs-text !important; font-size: 20px !important; font-weight: 600 !important; }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            height: 44px;
+            padding: 0 10px !important;
+            border: 0 !important;
+            border-radius: 12px !important;
+            background: $fs-soft !important;
+            color: $fs-teal !important;
+            i { color: inherit !important; }
+            &.active, &:active { background: $fs-teal !important; color: #fff !important; }
+            &:disabled { background: transparent !important; opacity: .4; }
+        }
+        .o_hhs_fs_new_top {
+            flex: 0 0 auto;
+            width: 44px;
+            padding: 0 !important;
+            background: #ddf5ec !important; // the green of the Approved label
+            color: #12654e !important;
+            &:active { background: #12654e !important; color: #fff !important; }
+        }
+        .o_breadcrumb:has(.o_hhs_fs_new_top) { gap: 8px !important; > .o_last_breadcrumb_item { flex: 0 1 auto; } }
+        .o_control_panel_breadcrumbs_actions:has(.o_hhs_fs_new_top) {
+            align-items: center;
+            .o_cp_action_menus { padding: 0 !important; .btn { min-width: 32px !important; width: 32px !important; } }
+        }
+        // the List view with its gear on a small phone: the page name stays on one line
+        @media (max-width: 379.98px) {
+            .o_breadcrumb:has(.o_hhs_fs_new_top + .o_cp_action_menus) > .o_last_breadcrumb_item span:not(#_) { font-size: 18px !important; }
+        }
+        // the page arrows, when there is more than one page, go on the next line
+        &:has(.o_hhs_fs_new_top):has(.o_cp_pager button:not(:disabled)) .o_control_panel_breadcrumbs { flex: 1 0 100% !important; }
+        .o_back_button, .o_form_status_indicator .btn, .o_cp_action_menus .btn, .o_cog_menu .btn { border-color: transparent !important; color: $fs-teal !important; background: transparent !important; }
+        .o_searchview { min-height: 48px; border: 1px solid transparent !important; border-radius: 12px !important; background: $fs-page; &:focus-within { border-color: $fs-teal !important; background: #fff; } }
+        .o_searchview_dropdown_toggler { height: 48px !important; margin-inline-start: 8px; }
+        .o_searchview_facet { display: inline-flex !important; align-items: center; border-radius: 8px; background: $fs-soft; }
+        .o_searchview_facet_label { background: $fs-teal !important; color: #fff !important; i { color: inherit !important; } }
+        .o_searchview_facet .btn { min-width: 32px; height: 32px; padding: 0 8px !important; border: 0 !important; border-radius: 8px !important; background: transparent !important; color: $fs-teal !important; }
+        .o_searchview_input { font-size: 16px !important; }
+        .o_cp_searchview, .o_search_bar_container { width: 100%; }
+    }
+
+    // the page ends at the edge of the screen: the theme left a strip under a form
+    body.o_hhs_fs .o_action_manager:not(#_) { height: calc(100% - 56px) !important; }
+
+    // picking a date scrolled the top bar away with no way back: only the page itself scrolls
+    body.o_hhs_fs .content-wrapper-bits:not(#_) { overflow: clip !important; }
+
+    // messages such as "Invalid fields"
+    body.o_hhs_fs .o_notification_manager:not(#_) {
+        inset: 64px 16px auto 16px !important;
+        width: auto !important;
+        max-width: none !important;
+        margin: 0 !important;
+        transform: none !important;
+        .o_notification { width: 100% !important; max-width: none !important; margin: 0 0 8px !important; border-radius: 14px !important; overflow: hidden; }
+    }
+
+    // the theme kept strips free at the bottom of the page and beside it; the lists keep their
+    // own space for the bottom bar, so the last card always scrolls clear of its icons
+    body.o_hhs_fs .o_action_manager .o_content:not(#_) { margin: 0 !important; padding: 0 !important; background: $fs-page !important; }
+    body.o_hhs_fs .o_action_manager .o_list_view:not(#_) { padding: 0 !important; }
+
+    // Odoo's "Loading" mark covered the page name: a thin moving line on the top edge instead
+    body.o_hhs_fs .o_loading_indicator:not(#_) {
+        inset: 0 0 auto 0;
+        width: 100%;
+        height: 3px;
+        margin: 0;
+        padding: 0 !important;
+        border-radius: 0;
+        background: linear-gradient(90deg, transparent, #fff, transparent) no-repeat 0 0 / 40% 100% $fs-teal;
+        color: transparent;
+        font-size: 0;
+        animation: o_hhs_fs_load 1s linear infinite;
+    }
+
+    // ---- popups: from the bottom to three quarters of the page ----
+    body.o_hhs_fs .modal:not(#_) {
+        padding: 0 !important;
+        background: $fs-shade;
+        .modal-dialog { display: flex; align-items: flex-end; width: 100% !important; max-width: none !important; height: 100% !important; min-height: 0 !important; margin: 0 !important; }
+        .modal-content {
+            width: 100%;
+            height: auto !important;
+            max-height: 75% !important;
+            border: 0 !important;
+            border-radius: 22px 22px 0 0 !important;
+            background: #fff;
+            overflow: hidden;
+            animation: $fs-rise;
+        }
+        &:has(.o_form_view, .o_kanban_view, .o_list_view) .modal-content { height: 75% !important; } // a short question stays short
+        .modal-header {
+            flex: 0 0 auto;
+            flex-direction: row;
+            gap: 8px;
+            height: auto !important;
+            padding: 12px 16px !important;
+            border: 0 !important;
+            background: #fff !important;
+            .modal-title { flex: 1 1 auto; order: 0; margin: 0 !important; color: $fs-text !important; font-size: 18px !important; font-weight: 600 !important; line-height: 1.3; white-space: normal; }
+            // Odoo draws a back arrow or a cross for the same Close: here always the cross, at the end
+            > .btn { order: 1; min-height: 44px; border: 0 !important; background: transparent !important; color: $fs-teal !important; font-weight: 600; }
+            > .btn-close, > .btn.oi-arrow-left { order: 2; @include fs-close; }
+            > .btn-close::before, > .btn.oi-arrow-left::before { content: "\00d7"; font: 400 24px/1 $fs-font; }
+        }
+        .modal-body { flex: 1 1 auto; height: auto !important; min-height: 0; overflow-y: auto; background: #fff !important; }
+        .modal-footer {
+            flex: 0 0 auto;
+            flex-wrap: nowrap !important;
+            gap: 10px !important;
+            padding: 10px 16px calc(12px + env(safe-area-inset-bottom)) !important;
+            border-top: 1px solid $fs-line;
+            box-shadow: none !important;
+            background: #fff;
+            &:not(:has(button)) { display: none !important; }
+            footer, .o_form_buttons_edit, .o_form_buttons_view { display: flex !important; flex: 1 1 100%; flex-flow: row-reverse nowrap !important; gap: 10px; width: 100%; padding: 0 !important; }
+            .btn {
+                flex: 1 1 0;
+                width: auto !important;
+                min-width: 0 !important;
+                height: auto !important;
+                min-height: 52px !important;
+                margin: 0 !important;
+                padding: 0 10px !important;
+                border: 0 !important;
+                border-radius: 14px !important;
+                background: $fs-soft !important;
+                color: $fs-teal !important;
+                font-weight: 600;
+            }
+            .btn-primary { background: $fs-teal !important; color: #fff !important; }
+        }
+        // the lists a drop-down field opens
+        .o_cp_pager:not(:has(button:not(:disabled))) { display: none !important; }
+        .o_cp_pager .btn, .o_searchview_dropdown_toggler { min-width: 48px; height: 48px !important; border: 0 !important; border-radius: 12px !important; background: $fs-soft !important; color: $fs-teal !important; }
+        .o_searchview_dropdown_toggler { margin-inline-start: 8px; }
+        .o_control_panel { padding: 4px 16px 12px !important; border: 0 !important; background: #fff !important; }
+        .o_searchview { min-height: 48px; border: 1px solid transparent !important; border-radius: 12px !important; background: $fs-page; &:focus-within { border-color: $fs-teal !important; background: #fff; } }
+        .o_searchview_input { font-size: 16px !important; }
+        &:has(.o_kanban_renderer) .modal-footer { display: none !important; } // its one button, Close, is the cross above
+        .o_kanban_renderer { display: flex !important; flex-direction: column; flex-wrap: nowrap; gap: 0; min-height: 0 !important; padding: 0 0 calc(16px + env(safe-area-inset-bottom)) !important; background: #fff !important; }
+        .o_kanban_record:not(.o_kanban_ghost) {
+            display: flex;
+            flex: 0 0 auto !important;
+            flex-direction: column;
+            justify-content: center;
+            width: 100% !important;
+            min-height: 54px;
+            margin: 0 !important;
+            padding: 10px 20px !important;
+            border: 0 !important;
+            border-bottom: 1px solid $fs-line !important;
+            border-radius: 0 !important;
+            background: #fff !important;
+            color: $fs-text !important;
+            font-size: 15px;
+            &:active { background: $fs-soft !important; }
+        }
+        .o_view_nocontent { position: static; padding: 40px 20px; text-align: center; * { font-size: 16px !important; } }
+        .o_kanban_ghost { display: none !important; }
+        .o_kanban_record > div { border: 0 !important; padding: 0 !important; margin: 0 !important; background: none !important; box-shadow: none !important; }
+        .o_hhs_fs_muted { color: $fs-muted; font-size: 13px; }
+    }
+
+    // ---- short menus (view, actions, status): a small card at the button that opened them ----
+    body.o_hhs_fs :is(.o_cp_switch_buttons, .o_cp_action_menus, .o_cog_menu, .o_statusbar_status) .o-dropdown--menu:not(#_) {
+        width: max-content !important;
+        min-width: 184px !important;
+        max-width: calc(100vw - 32px) !important;
+        margin: 6px 0 0 !important;
+        padding: 6px !important;
+        border: 1px solid $fs-line !important;
+        border-radius: 16px !important;
+        background: #fff !important;
+        box-shadow: 0 12px 32px rgba($fs-menu, .2) !important;
+        .dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100% !important;
+            height: auto !important;
+            min-height: 46px;
+            margin: 0 !important;
+            padding: 6px 12px !important;
+            border: 0 !important;
+            border-radius: 10px !important;
+            background: transparent !important;
+            color: $fs-text !important;
+            font-size: 15px !important;
+            font-weight: 500;
+            i { width: 20px; margin: 0 !important; color: $fs-teal !important; text-align: center; }
+            &::before { display: none !important; }
+            * { font-size: inherit !important; }
+            &.selected, &.active, &:active { background: $fs-soft !important; color: $fs-teal !important; }
+        }
+    }
+
+    // inside the page's edges
+    body.o_hhs_fs .o_cp_switch_buttons .o-dropdown--menu:not(#_) { right: 16px !important; left: auto !important; }
+    body.o_hhs_fs :is(.o_cp_action_menus, .o_cog_menu, .o_statusbar_status) .o-dropdown--menu:not(#_) { inset-inline: 16px auto !important; }
+
+    // ---- filters, messages, activities and the calendar: a sheet with its name and a close button ----
+    // The name comes from fs_screen.js, which also closes the sheet on a tap or a swipe down there.
+    body.o_hhs_fs .o-dropdown--menu:not(.o-dropdown--menu-submenu):not(:is(.o_cp_switch_buttons, .o_cp_action_menus, .o_cog_menu, .o_statusbar_status) *):not(#_),
+    body.o_hhs_fs .o_popover:has(.o_datetime_picker):not(#_) {
+        position: fixed !important;
+        inset: auto 0 0 0 !important;
+        z-index: 1056 !important;
+        display: flex !important;
+        flex-flow: column nowrap !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        height: auto !important;
+        max-height: 75% !important;
+        margin: 0 !important;
+        padding: 0 16px calc(20px + env(safe-area-inset-bottom)) !important;
+        overflow: hidden auto !important;
+        overscroll-behavior: contain;
+        border: 0 !important;
+        border-radius: 22px 22px 0 0 !important;
+        background: $fs-page !important;
+        box-shadow: 0 0 0 200vmax $fs-shade !important;
+        transform: none !important;
+        animation: $fs-rise;
+        > * { flex: 0 0 auto; }
+        &::before {
+            content: var(--hhs-fs-choose, "");
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            order: -3;
+            flex: 0 0 auto;
+            height: 62px;
+            margin: 0 -16px;
+            padding: 24px 64px 0 20px;
+            background: linear-gradient($fs-field, $fs-field) no-repeat 50% 8px / 36px 4px, $fs-page;
+            color: $fs-text;
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+        &::after {
+            content: "\00d7";
+            position: sticky;
+            top: 16px;
+            z-index: 3;
+            order: -2;
+            flex: 0 0 32px;
+            align-self: flex-end;
+            width: 32px;
+            height: 32px;
+            margin: -46px 0 14px;
+            border-radius: 50%;
+            background: $fs-soft;
+            color: $fs-teal;
+            font: 400 24px/34px $fs-font;
+            text-align: center;
+            pointer-events: none;
+        }
+        .popover-arrow { display: none; }
+
+        // rows, in white blocks under a small heading
+        .o_dropdown_container { width: 100%; max-width: none !important; height: auto !important; margin: 0 0 18px !important; padding: 0 !important; border: 0 !important; }
+        .o_dropdown_container > .fs-5 { margin: 0 !important; padding: 0 4px 8px !important; > i { display: none; } }
+        .o_dropdown_title { margin: 0; color: $fs-muted; font-size: 13px !important; font-weight: 600; }
+        .dropdown-divider { display: none; }
+        .dropdown-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            width: 100%;
+            min-height: 50px;
+            margin: 0 !important;
+            padding: 8px 44px 8px 16px !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+            border-bottom: 1px solid $fs-line !important;
+            box-shadow: none !important;
+            background: #fff !important;
+            color: $fs-text !important;
+            font-size: 15px;
+            i { color: $fs-teal; }
+            &::before { inset: 50% 16px auto auto !important; margin: 0 !important; transform: translateY(-50%) !important; color: $fs-teal; } // the tick, at the end
+            &.selected { color: $fs-teal !important; font-weight: 600; }
+            &:active { background: $fs-soft !important; }
+        }
+        .fs-5 + .dropdown-item, .fs-5 + .o_accordion .dropdown-item:first-child, > .dropdown-item:first-of-type { border-radius: 14px 14px 0 0 !important; }
+        .o_dropdown_container > .dropdown-item:last-child, .o_dropdown_container > :last-child > .dropdown-item:last-child, > .dropdown-item:last-of-type { border-bottom: 0 !important; border-radius: 0 0 14px 14px !important; }
+        .fs-5 + .dropdown-item:last-child { border-radius: 14px !important; }
+        .o_add_custom_filter, .o_add_custom_group_menu > .dropdown-item { color: $fs-teal !important; font-weight: 600; }
+
+        // calendar
+        .o_datetime_picker { width: 100%; padding: 8px !important; border-radius: 14px; background: #fff; }
+        .o_selected::before { background: none !important; box-shadow: none !important; }
+        .o_datetime_buttons { position: sticky !important; bottom: 0; z-index: 1; background: #fff; width: 100% !important; height: auto !important; padding: 0 !important; margin: 0 !important; }
+        .o_datetime_buttons:has(.btn-secondary):not(:last-child) { display: none; } // Close does the same as Apply and the cross
+        .btn-primary, .btn-secondary { width: 100% !important; min-width: 0 !important; max-width: 100% !important; height: auto !important; min-height: 48px; margin: 8px 0 0 !important; border-radius: 14px !important; font-weight: 600; }
+        .o_time_picker_select { width: 76px !important; min-height: 44px; font-size: 16px; text-align: center; }
+    }
+    // the whole month and Apply, also where the browser's own bar leaves a low page, as Safari does
+    body.o_hhs_fs .o_popover:has(.o_datetime_picker):not(#_):not(#_) { max-height: 92% !important; }
+    body.o_hhs_fs .o_search_bar_menu:not(#_):not(#_):not(#_)::before { content: var(--hhs-fs-filters, ""); }
+    body.o_hhs_fs .o-dropdown--menu:has(.o-mail-MessagingMenu):not(#_):not(#_):not(#_)::before { content: var(--hhs-fs-messages, ""); }
+    body.o_hhs_fs .o-dropdown--menu:has(.o-mail-ActivityMenu):not(#_):not(#_):not(#_)::before { content: var(--hhs-fs-activities, ""); }
+    body.o_hhs_fs .o_popover:has(.o_datetime_picker):not(#_):not(#_):not(#_)::before { content: var(--hhs-fs-date, ""); }
+
+    // messages and activities: the conversations in one white block, All / Chat / Channel as one switch
+    body.o_hhs_fs :is(.o-mail-MessagingMenu, .o-mail-ActivityMenu):not(#_) {
+        height: auto !important;
+        overflow: visible !important;
+        background: transparent !important;
+        .o-mail-MessagingMenu-header { order: 3; margin-top: 14px; border: 0 !important; .btn { margin: 0 !important; min-height: 50px; border: 0 !important; border-radius: 14px !important; background: $fs-teal !important; color: #fff !important; font-weight: 600; } }
+        .list-group-flush { overflow: hidden !important; border-radius: 14px; background: #fff; }
+        .list-group-item { min-height: 64px; padding: 10px 14px !important; border: 0 !important; border-bottom: 1px solid $fs-line !important; background: #fff !important; }
+        .list-group-flush > :last-child, .list-group-flush > :last-child .list-group-item { border-bottom: 0 !important; }
+        .o-mail-ActivityMenu-empty { min-height: 120px; border-radius: 14px; background: #fff; opacity: 1 !important; text-align: center; }
+    }
+    body.o_hhs_fs .o-mail-MessagingMenu-navbar:not(#_) {
+        order: -1;
+        display: flex;
+        gap: 4px;
+        width: 100% !important;
+        margin: 0 0 14px !important;
+        padding: 4px !important;
+        border: 0 !important;
+        border-radius: 14px;
+        background: $fs-soft !important;
+        box-shadow: none !important;
+        > button, .btn {
+            display: flex !important;
+            flex: 1 1 0 !important;
+            flex-direction: row !important;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: auto !important;
+            min-height: 40px;
+            margin: 0 !important;
+            padding: 0 8px !important;
+            border: 0 !important;
+            border-radius: 11px !important;
+            background: transparent !important;
+            box-shadow: none !important;
+            color: $fs-muted !important;
+            font-size: 14px;
+            * { margin: 0 !important; padding: 0 !important; color: inherit !important; font-size: inherit !important; }
+            &.active, &.o-active, &:has(.active) { background: #fff !important; color: $fs-teal !important; font-weight: 600; }
+        }
+    }
+
+    // a drop-down inside the form opens over Save and Submit, not under them
+    body.o_hhs_fs .o_form_view:has(.o_content .o-dropdown--menu:not(:is(.o_cp_switch_buttons, .o_cp_action_menus, .o_cog_menu, .o_statusbar_status) *)) .o_hhs_fs_foot { visibility: hidden; }
+    body.o_hhs_fs .modal:not(#_) a:not(.btn) { color: $fs-teal; }
+
+    // an empty page: a quiet icon in the theme's colours
+    body.o_hhs_fs .o_view_nocontent:not(#_) {
+        .o_nocontent_help { padding: 32px 24px !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+        .o_view_nocontent_smiling_face, .o_view_nocontent_empty_folder { margin: 0; color: $fs-text; font-size: 16px; font-weight: 600; }
+        .o_view_nocontent_smiling_face::before, .o_view_nocontent_empty_folder::before {
+            content: "\f0f6";
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 88px;
+            height: 88px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            background: $fs-soft;
+            color: $fs-teal;
+            font: 400 34px/1 FontAwesome;
+        }
+    }
+    body.o_hhs_fs, body.o_hhs_fs :is(label, button, a, input, textarea, span, div, h5, td, th) { letter-spacing: 0 !important; }
+
+    // ---- side menu ----
+    body.o_hhs_fs .nav-wrapper-bits.toggle-show {
+        width: 86%;
+        max-width: 340px;
+        background: $fs-menu !important;
+        box-shadow: 0 0 0 200vmax $fs-shade;
+        a.main_link, a.sub-main-menu, a.child_menus { display: flex; align-items: center; min-height: 48px; border-radius: 12px !important; }
+        a.child_menus.d-none { display: none !important; }
+        a.child_menus.d-block { display: flex !important; }
+        a.child_menus.active { padding-inline: 12px !important; border: 0 !important; background: $fs-teal !important; &, span { color: #fff !important; } }
+    }
+
+    // ---- Sales vs Target and Loyalty Points Summary ----
+    body.o_hhs_fs .o_pivot_view:not(#_) {
+        .o_content { background: $fs-page !important; }
+        .o_pivot_buttons { display: flex; gap: 8px !important; margin: 12px 16px !important; .btn-group { gap: 8px; } }
+        .o_pivot_buttons .btn { min-width: 44px; min-height: 44px; border: 0 !important; border-radius: 12px !important; }
+        .o_pivot_buttons .btn:not(.btn-primary) { background: $fs-soft !important; color: $fs-teal !important; }
+        .o_pivot { margin: 0 16px $fs-clear; overflow-x: auto; border: 1px solid $fs-line; border-radius: 16px; background: #fff; }
+        table { margin: 0; }
+        thead th { background: $fs-soft !important; }
+        th, td { padding-block: 10px !important; padding-inline-end: 12px !important; color: $fs-text; } // the start padding shows the level
+        th i { color: $fs-teal; }
+    }
+}

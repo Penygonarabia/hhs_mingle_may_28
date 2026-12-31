@@ -1,0 +1,282 @@
+// The salesman's sale and shop status forms, and the Add Item popup, on a phone.
+// The dealer stylesheet uses !important throughout, so these have to as well.
+.o_hhs_fs_foot, .o_hhs_fs_notice, .o_hhs_fs_totals { display: none; }
+
+@media (max-width: 767.98px) {
+    .o_form_view.o_hhs_fs_form {
+        .deskvw { display: none !important; }
+
+        .o_control_panel_actions, .o_pager_counter { display: none !important; }
+        .o_content { flex: 1 1 auto !important; height: auto !important; max-height: none !important; min-height: 0; }
+        &, .o_content, .o_form_renderer { background: $fs-page !important; }
+        .o_form_statusbar { padding: 12px 16px 0 !important; margin: 0 !important; border: 0 !important; background: transparent !important; }
+        // the status as a label, not as a wide button
+        .o_statusbar_status { width: auto !important; margin: 0 !important; }
+        .o_field_statusbar { width: auto !important; margin: 0 !important; }
+        .o_statusbar_status { gap: 6px; overflow: visible !important; }
+        .o_statusbar_status > .btn:not(.d-none):not(#_) {
+            width: auto !important;
+            min-width: 0 !important;
+            height: auto !important;
+            min-height: 34px;
+            margin: 0 !important;
+            padding: 0 14px !important;
+            border: 0 !important;
+            border-radius: 999px !important;
+            background: $fs-soft !important;
+            color: $fs-muted !important;
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 1;
+            &::before, &.o_arrow_button::after { display: none !important; }
+            &.o_arrow_button_current, &.dropdown-toggle { background: $fs-teal !important; color: #fff !important; }
+        }
+        .o_form_sheet_bg { padding: 0 !important; background: transparent !important; border: 0 !important; }
+        .o_form_sheet {
+            margin: 0 !important;
+            padding: 12px 16px calc(100px + env(safe-area-inset-bottom)) !important;
+            border: 0 !important;
+            box-shadow: none !important;
+            background: transparent !important;
+            max-width: none !important;
+        }
+
+        // the fields, as one card
+        .o_group.mobvw, .o_inner_group.mobvw {
+            display: flex !important;
+            flex-direction: column;
+            gap: 14px;
+            width: 100% !important;
+            margin: 0 0 14px !important;
+            padding: 16px !important;
+            border: 1px solid $fs-line;
+            border-radius: 16px;
+            background: #fff;
+            > div { width: 100% !important; max-width: none !important; height: auto !important; margin: 0 !important; padding: 0 !important; }
+            .o_wrap_field { display: flex !important; flex-direction: column; gap: 6px; margin: 0 !important; }
+            .o_cell { width: 100% !important; padding: 0 !important; }
+            .o_form_label:not(#_):not(#_), > div[style*="bold"]:not(#_), .o_cell > div[style*="bold"]:not(#_) { margin: 0 !important; color: $fs-muted !important; font-size: 13px !important; font-weight: 500 !important; line-height: 1.4 !important; }
+            .o_form_label_required::after { margin-inline-start: 3px; color: $fs-red !important; font-size: 13px !important; line-height: 1; vertical-align: baseline !important; }
+            // Notes and Attachments have a plain text as label: the same star, only while the field below it is required
+            // (the dealer module asks for Notes on a sale only when it is a sales return)
+            .o_cell:has(+ .o_cell .o_required_modifier) > div[style*="bold"]::after,
+            &:has(.o_field_widget[name="is_sales_return"] input:checked) .o_cell:has(+ .o_cell .o_field_widget[name="notes"]) > div[style*="bold"]::after { content: "*"; margin-inline-start: 3px; color: $fs-red; font-size: 13px; line-height: 1; }
+        }
+        .mobvw .o_field_widget:not(.o_field_boolean):not(.o_field_many2many_binary) {
+            display: block !important;
+            width: 100% !important;
+            max-width: none !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
+        }
+        .mobvw .o_input, .mobvw .o_readonly_modifier:not(.o_field_many2many_binary):not(.o_field_boolean) {
+            min-height: 50px;
+            padding: 12px 14px !important;
+            border: 1px solid $fs-line !important;
+            border-radius: 12px !important;
+            background: $fs-page !important;
+            color: $fs-text !important;
+            font-size: 16px !important; // below 16 px an iPhone zooms the page
+            &:focus { border-color: $fs-teal !important; background: #fff !important; box-shadow: 0 0 0 3px rgba($fs-teal, .15); }
+        }
+        .mobvw .o_readonly_modifier:not(.o_field_many2many_binary):not(.o_field_boolean) { border-style: dashed !important; background: #fff !important; }
+        .mobvw .o_cell > .o_attachment { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+        .mobvw .o_field_text, .mobvw .o_field_text > div, .mobvw textarea.o_input { left: 0 !important; margin: 0 !important; }
+        .mobvw textarea.o_input { min-height: 84px !important; }
+
+        // yes/no fields: the same tick box, drawn as a switch
+        .mobvw .o_wrap_field_boolean { display: flex !important; flex-direction: row-reverse; align-items: center; justify-content: space-between; min-height: 44px; }
+        .mobvw .o_wrap_field_boolean .o_cell { width: auto !important; flex: 0 1 auto !important; }
+        .mobvw .o_field_boolean { padding: 0 !important; background: transparent !important; min-height: 0 !important; }
+        .mobvw .o_wrap_field_boolean, .mobvw .o_wrap_field_boolean *:not(input) { background: none !important; min-height: 0 !important; }
+        .mobvw .o_field_boolean, .mobvw .o_field_boolean .o-checkbox { height: auto !important; min-width: 0 !important; background: none !important; }
+        .mobvw .o_field_boolean .form-check { margin: 0; padding: 0; min-height: 0; }
+        .mobvw .o_field_boolean .form-check-input {
+            float: none;
+            width: 48px;
+            height: 28px;
+            margin: 0;
+            border: 0;
+            border-radius: 14px;
+            background: #{$fs-field} radial-gradient(circle, #fff 11px, transparent 11.5px) no-repeat;
+            background-size: 28px 28px;
+            background-position: 0% 50%; // on its own line, so it is mirrored for Arabic
+            transition: background-position .15s;
+            &:checked { background-color: $fs-teal; background-position: 100% 50%; }
+        }
+
+        // files
+        .o_field_many2many_binary {
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
+            .o_attachments { display: flex; flex-direction: column; gap: 8px; }
+            .o_attachment { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            .o_attachment_wrap { min-height: 52px; border: 1px solid $fs-line; border-radius: 12px; background: #fff; }
+            .o_file_input_trigger, .oe_add { display: block; width: 100%; }
+            .o_attach:not(#_) {
+                width: 100%;
+                min-height: 52px;
+                margin-top: 8px;
+                border: 1.5px dashed $fs-teal !important;
+                border-radius: 14px !important;
+                background: $fs-page !important;
+                color: $fs-teal !important;
+                font-weight: 600;
+                span { color: inherit !important; }
+            }
+        }
+
+        // items
+        .o_notebook { margin: 0 !important; }
+        .o_notebook_headers:not(#_) { height: auto !important; min-height: 0 !important; width: 100% !important; margin: 0 0 12px !important; padding: 0 !important; background: transparent !important; }
+        .o_notebook .nav-tabs:not(#_) { height: auto !important; min-height: 0 !important; display: flex; flex-wrap: nowrap; gap: 4px; width: 100% !important; padding: 4px !important; border: 0 !important; border-radius: 14px; background: $fs-soft !important; }
+        .o_notebook .nav-item:not(#_) { flex: 1 1 0; height: auto !important; margin: 0 !important; }
+        .o_notebook .nav-link:not(#_) {
+            width: 100%;
+            height: auto !important;
+            min-height: 42px;
+            margin: 0 !important;
+            padding: 0 8px !important;
+            border: 0 !important;
+            border-radius: 11px !important;
+            background: transparent !important;
+            color: $fs-muted !important;
+            font-size: 14px !important;
+            font-weight: 600;
+            line-height: 42px;
+            text-align: center;
+            &.active { background: #fff !important; color: $fs-teal !important; }
+        }
+        // one tab alone is a heading, not a button
+        .o_notebook .nav-tabs:not(:has(.nav-item + .nav-item)):not(#_) {
+            height: auto !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
+            .nav-link:not(#_) { min-height: 28px; padding: 0 4px !important; background: transparent !important; color: $fs-text !important; font-size: 16px !important; line-height: 28px; text-align: start; }
+        }
+        .o_notebook .tab-content, .o_notebook .tab-pane { padding: 0 !important; border: 0 !important; background: transparent !important; }
+        // Approval Details: one card, name on one side and value on the other
+        .o_notebook .o_group:not(#_) {
+            margin: 0 !important;
+            padding: 4px 16px;
+            border: 1px solid $fs-line;
+            border-radius: 16px;
+            background: #fff;
+            .o_group, .o_inner_group { display: block !important; width: 100% !important; margin: 0 !important; padding: 0; border: 0; }
+            .o_inner_group > div { width: 100% !important; margin: 0 !important; padding: 0 !important; }
+            .o_wrap_field { display: flex !important; flex-flow: row nowrap !important; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin: 0 !important; border-bottom: 1px solid $fs-line; }
+            .o_cell { width: auto !important; min-width: 0 !important; padding: 0 !important; background: none !important; line-height: 1.4; }
+            .o_wrap_label { flex: 0 0 auto; }
+            .o_wrap_input { display: flex; flex: 1 1 auto !important; align-items: center; justify-content: flex-end; height: auto !important; min-height: 0 !important; text-align: end; }
+            .o_form_label { margin: 0; color: $fs-muted !important; font-size: 14px !important; font-weight: 400 !important; }
+            .o_field_widget { flex: 0 1 auto; width: auto !important; }
+            .o_field_widget, .o_field_widget * { height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: none !important; color: $fs-text !important; font-size: 14px !important; line-height: 1.4; white-space: normal; }
+        }
+        .mobile-full-btn {
+            width: 100% !important;
+            height: 52px !important;
+            margin: 0 !important;
+            border: 0;
+            border-radius: 14px !important;
+            font-weight: 600;
+        }
+        .o_notebook .mobile-full-btn { background: $fs-soft !important; color: $fs-teal !important; i { color: inherit !important; } }
+        .o_x2m_control_panel { display: none; }
+        .o_hhs_fs_items .o_kanban_renderer {
+            display: flex !important;
+            flex-direction: column;
+            gap: 10px;
+            min-height: 0 !important;
+            padding: 0 !important;
+            background: transparent !important;
+            .o_kanban_record:not(#_) { width: 100% !important; min-width: 0; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; background: transparent !important; flex: 0 0 auto !important; }
+            .o_kanban_ghost, .o_view_nocontent { display: none !important; }
+        }
+        .o_hhs_fs_name { font-size: 14px; }
+        .o_hhs_fs_tools { display: flex; flex-shrink: 0; margin: -8px -8px -4px 0; }
+        .o_hhs_fs_icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 44px;
+            height: 44px;
+            border: 0;
+            background: transparent !important;
+            color: $fs-teal !important;
+            font-size: 18px;
+            i { color: inherit !important; }
+            &.o_hhs_fs_red { color: $fs-red !important; }
+        }
+        .o_hhs_fs_figures { padding-top: 8px; border-top: 1px solid $fs-line; font-size: 14px; }
+        .o_hhs_fs_totals {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 12px;
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: $fs-soft;
+            color: $fs-text;
+            font-size: 15px;
+        }
+
+        .o_hhs_fs_notice:not(.o_invisible_modifier) {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 14px;
+            padding: 14px;
+            border-radius: 14px;
+            background: #fdeee3;
+            color: #7d420d;
+            font-size: 14px;
+            i { color: inherit !important; font-size: 18px; }
+            .o_field_widget, .o_field_widget span { display: inline !important; padding: 0 !important; margin: 0 !important; background: transparent !important; color: inherit !important; }
+            &.o_hhs_fs_notice_red { background: #fdeaea; color: #9c1f18; }
+            &.o_hhs_fs_notice_green { margin: 12px 16px 0; background: #e3f5e8; color: #14602b; }
+        }
+
+        // Save and Submit stay at the thumb
+        .o_hhs_fs_foot:not(.o_invisible_modifier) {
+            position: fixed;
+            inset: auto 0 0 0;
+            z-index: 20;
+            display: flex !important;
+            gap: 10px;
+            width: 100% !important;
+            padding: 10px 16px calc(10px + env(safe-area-inset-bottom)) !important;
+            border-top: 1px solid $fs-line;
+            background: #fff;
+            > div, .o_widget { display: contents !important; }
+            button { flex: 1 1 0; min-height: 52px; border: 0; border-radius: 14px !important; font-size: 16px; font-weight: 600; }
+            .o_hhs_fs_save:not(#_) { background: $fs-teal !important; color: #fff !important; span { color: inherit !important; } }
+            // one button at a time: Submit once all is saved; the shop status form has Save alone
+            &:has(.mobile-full-btn) .o_hhs_fs_save:not(#_) { display: none; }
+            .mobile-full-btn:not(#_) { background: $fs-teal !important; color: #fff !important; }
+        }
+        &.o_hhs_fs_unsaved .o_hhs_fs_foot:not(.o_invisible_modifier) {
+            .o_hhs_fs_save:not(#_):not(#_) { display: block; }
+            .mobile-full-btn:not(#_) { display: none !important; }
+        }
+        // the messages section is a desktop thing; the space keeps the last field clear of Save and Submit
+        .o-mail-Form-chatter, .o-mail-ChatterContainer { display: none !important; }
+    }
+
+    // the fields inside a popup
+    .o_hhs_fs .modal .o_form_view:not(#_) {
+        .o_inner_group { display: flex !important; flex-direction: column; gap: 12px; margin: 0 !important; }
+        .o_inner_group > div { width: 100% !important; max-width: none !important; }
+        .o_wrap_field { display: flex !important; flex-direction: column; gap: 6px; margin: 0 !important; }
+        .o_cell { width: 100% !important; padding: 0 !important; }
+        .o_wrap_label { padding: 0 !important; border: 0; background: none; }
+        .o_wrap_input { height: auto; background: none !important; }
+        .o_form_label:not(#_):not(#_) { margin: 0 !important; font-size: 13px !important; font-weight: 500 !important; line-height: 1.4 !important; color: $fs-muted !important; }
+        .o_form_label_required::after { margin-inline-start: 3px; color: $fs-red !important; font-size: 13px !important; line-height: 1; vertical-align: baseline !important; }
+        .o_form_sheet, .o_form_renderer { padding-top: 0 !important; }
+        .o_field_widget { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; background: transparent !important; }
+        .o_input, .o_readonly_modifier { min-height: 48px; padding: 10px 14px !important; border: 1px solid $fs-line !important; border-radius: 12px !important; background: $fs-page !important; font-size: 16px !important; &:focus { border-color: $fs-teal !important; background: #fff !important; } }
+        .o_readonly_modifier { border-style: dashed !important; background: #fff !important; }
+    }
+}

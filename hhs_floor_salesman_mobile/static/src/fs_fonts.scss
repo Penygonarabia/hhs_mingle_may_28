@@ -1,0 +1,47 @@
+// The same letters on every phone. The theme has one weight of Poppins only, so iPhone and Android each drew
+// their own bold, and Arabic and the calendar came in the phone's own font. These are the real weights,
+// Latin letters only (made by scratch/floor_salesman_mobile/make_fonts.py); Tajawal is Odoo's own Arabic font
+// and is fetched only when Arabic is on the page.
+@each $file, $weight in (regular: 400, medium: 500, semibold: 600 700) {
+    @font-face {
+        font-family: "Fs Poppins";
+        src: url("/hhs_floor_salesman_mobile/static/fonts/poppins-#{$file}.woff") format("woff");
+        font-weight: $weight;
+        font-display: swap;
+        unicode-range: U+20-24F, U+2000-206F, U+20A0-20CF, U+2100-2215;
+    }
+}
+@each $file, $weight in (Regular: 400, Medium: 500, Bold: 600 700) {
+    @font-face {
+        font-family: "Fs Poppins";
+        src: url("/web/static/fonts/google/Tajawal/Tajawal-#{$file}.ttf") format("truetype");
+        font-weight: $weight;
+        font-display: swap;
+        unicode-range: U+600-6FF, U+750-77F, U+8A0-8FF, U+FB50-FDFF, U+FE70-FEFF;
+    }
+}
+$fs-font: "Fs Poppins", sans-serif;
+
+@media (max-width: 767.98px) {
+    body.o_hhs_fs:not(#_) {
+        font-family: $fs-font !important;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        -webkit-tap-highlight-color: transparent;
+        .modal .modal-header > button:is(:focus, :focus-visible) { box-shadow: none !important; outline: 0 !important; } // the iPhone alone drew a ring here
+        .o_dropdown_button, .o_dropdown_button::after { border-top-color: $fs-teal !important; color: $fs-teal !important; }
+        // icons keep their own font
+        :is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, input, select, textarea, button, .btn,
+            .popover, .o_popover, .o_datetime_picker, .tooltip, .o-tooltip):not(.fa, .oi, [class*=" oi-"], [class^="oi-"], [class*=" fa-"], [class^="fa-"]) {
+            font-family: $fs-font !important;
+        }
+        // an iPhone never shows the web's own scroll bars, Android does
+        *, &::-webkit-scrollbar { scrollbar-width: none; }
+        *::-webkit-scrollbar { display: none; }
+        // below 16px an iPhone zooms the page when the field is touched
+        input, select, textarea { font-size: 16px !important; }
+        // an iPhone paints a locked field paler and rounds or shades its own controls
+        input:disabled, select:disabled, textarea:disabled, input[readonly], textarea[readonly] { opacity: 1; -webkit-text-fill-color: currentcolor; }
+        input:not([type="checkbox"], [type="radio"], [type="file"]), textarea, select, button { -webkit-appearance: none; appearance: none; }
+    }
+}

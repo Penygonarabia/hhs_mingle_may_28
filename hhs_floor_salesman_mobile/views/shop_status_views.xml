@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_status_kanban" model="ir.ui.view">
+        <field name="name">dsales.shop.status.kanban.hhs.mobile</field>
+        <field name="model">dsales.shop.status</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban js_class="hhs_fs_kanban" class="o_hhs_fs_list">
+                <field name="date_time"/>
+                <field name="dealer_showroom_id"/>
+                <field name="notes"/>
+                <field name="priority"/>
+                <field name="attachment_ids"/>
+                <templates>
+                    <t t-name="kanban-box">
+                        <div class="oe_kanban_global_click o_hhs_fs_card o_hhs_fs_with_icon">
+                            <!-- the shop front of the Shop status button in the bottom bar (fs_kanban.js) -->
+                            <span class="o_hhs_fs_mark"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 4h14.8l2.1 5.2a2.4 2.4 0 0 1-4.75.3 2.4 2.4 0 0 1-4.75 0 2.4 2.4 0 0 1-4.75 0A2.4 2.4 0 0 1 2.5 9.2zM4.5 12v8.5h15V12M9.5 20.5v-5.3h5v5.3"/></svg></span>
+                            <div class="o_hhs_fs_row">
+                                <strong class="o_hhs_fs_title"><t t-esc="luxon.DateTime.fromISO(record.date_time.raw_value).toFormat('d MMM yyyy, HH:mm')"/></strong>
+                                <span t-if="record.priority.raw_value" class="badge rounded-pill text-bg-warning"><i class="fa fa-flag" role="img" aria-label="Priority"/> Priority</span>
+                            </div>
+                            <div class="o_hhs_fs_notes o_hhs_fs_wide"><t t-esc="record.notes.value"/></div>
+                            <div class="o_hhs_fs_muted o_hhs_fs_wide"><i class="fa fa-paperclip" role="img" aria-label="Attachments"/> <t t-esc="record.attachment_ids.raw_value.length"/></div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_status_form" model="ir.ui.view">
+        <field name="name">dsales.shop.status.form.hhs.mobile</field>
+        <field name="model">dsales.shop.status</field>
+        <field name="inherit_id" ref="dealer.view_dealer_shop_status_form"/>
+        <field name="mode">primary</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <xpath expr="//form" position="attributes">
+                <attribute name="js_class">hhs_fs_form</attribute>
+                <attribute name="class" add="o_hhs_fs_form" separator=" "/>
+            </xpath>
+            <xpath expr="//sheet" position="inside">
+                <div class="mobvw o_hhs_fs_foot">
+                    <widget name="hhs_fs_save"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_status_kanban" model="ir.actions.act_window.view">
+        <field name="sequence">1</field>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_status_kanban"/>
+        <field name="act_window_id" ref="dealer.action_dealer_status_mobile"/>
+    </record>
+    <record id="action_status_form" model="ir.actions.act_window.view">
+        <field name="sequence">2</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_status_form"/>
+        <field name="act_window_id" ref="dealer.action_dealer_status_mobile"/>
+    </record>
+</odoo>
