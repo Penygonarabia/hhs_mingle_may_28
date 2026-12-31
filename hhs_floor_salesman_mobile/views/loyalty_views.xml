@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- the dealer statement list, same columns: only the message of an empty list is added -->
+    <record id="view_loyalty_statement_tree" model="ir.ui.view">
+        <field name="name">fsm.loyalty.audit.tree.hhs.mobile</field>
+        <field name="model">fsm.loyalty.audit</field>
+        <field name="inherit_id" ref="dealer.view_fsm_loyalty_audit_tree_mob"/>
+        <field name="arch" type="xml">
+            <xpath expr="//tree" position="attributes">
+                <attribute name="js_class">hhs_fs_statement</attribute>
+                <attribute name="class" add="o_hhs_fs_statement" separator=" "/>
+            </xpath>
+        </field>
+    </record>
+</odoo>
