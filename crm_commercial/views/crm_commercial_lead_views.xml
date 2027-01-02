@@ -16,7 +16,7 @@
                 <field name="probability"/>
                 <field name="product_group_id" string="Product Category" optional="show"/>
                 <field name="product_category_ids" widget="many2many_tags"/>
-                <field name="capacity"/>
+                <field name="capacity" widget="many2many_tags"/>
                 <field name="lead_value"/>
                 <field name="state" widget="badge" decoration-info="state == 'draft'"
                        decoration-warning="state == 'waiting'"
@@ -67,120 +67,270 @@
                         <h1>
                             <field name="lead_no" readonly="1"/>
                         </h1>
-<!--                        <h2>-->
-<!--                            <field name="name" placeholder="Project Name..." required='1'/>-->
-<!--                        </h2>-->
+                        <!--                        <h2>-->
+                        <!--                            <field name="name" placeholder="Project Name..." required='1'/>-->
+                        <!--                        </h2>-->
                     </div>
-                    <group string="Basic Information">
-                        <group>
-                            <field name="warehouse_id" domain="[('id','in',warehouse_ids)]"
-                                   options="{&quot;no_open&quot;: True, &quot;no_create&quot;: True}"
-                                   readonly="state in ['converted', 'approved']"/>
-                            <field name="work_center_id" options="{'no_open': True, 'no_create': True}"
-                                   readonly="state in ['converted', 'approved']" invisible="1"/>
-                            <field name="name" placeholder="Project Name..." required='1' readonly="state in ['converted', 'approved']"/>
-                            <field name="warehouse_ids" widget="many2many_tags" invisible="1"
-                                   readonly="state in ['converted', 'approved']"/>
-                            <field name="project_category_id" readonly="state in ['converted', 'approved']"/>
-                            <field name="crm_product_category_ids" widget="many2many_tags" invisible="1"
-                                   readonly="state in ['converted', 'approved']"/>
-                            <!-- # added by vengatesh sep 21  crm_product_category_ids-->
-                            <field name="show_product_group" invisible="1"
-                                   readonly="state in ['converted', 'approved']"/>
-                            <field name="product_group_id" string="Product Category" context="{'show_code_only': True}"
-                                   invisible="not show_product_group" readonly="state in ['converted', 'approved']"/>
-                            <field name="product_category_ids" string="Product Group" widget="many2many_tags"
-                                   domain="[('use_for_crm_commercial', '=', True), ('exclude_category', '=', False), ('parent_id', 'child_of', product_group_id), ('id', '!=', product_group_id)] if product_group_id else [('id', '=', False)]"
-                                   readonly="state in ['converted', 'approved']"/>
-                            <!--                            <field name="product_category_id"/>-->
-                            <field name="capacity" readonly="state in ['converted', 'approved']"/>
-                            <field name="lead_value" readonly="state in ['waiting', 'approved', 'converted']"/>
-                            <field name="customer_type_id"
+                    <group col="2">
+
+                        <!-- LEFT: LEAD INFORMATION -->
+                        <group string="Lead Information">
+                            <field name="customer_type_id" string="Customer Type"
                                    options="{'no_create': True, 'no_edit': True, 'no_open': True}"
                                    readonly="state in ['converted', 'approved']"/>
-                            <field name="is_customer_type" invisible="1" readonly="state in ['converted', 'approved']"/>
-                            <field name="restrict_customer_salesman_id" invisible="1"/>
-                            <field name="partner_id" invisible="not is_customer_type"
-                                   context="{'default_partner_type_hhs': 'customer', 'default_sub_partner_type': 'crm_lead'}"
+                            <field name="commercial_registration_number"/>
+                            <field name="warehouse_id"
+                                   domain="[('id','in',warehouse_ids)]"
+                                   options="{'no_open': True, 'no_create': True}"
                                    readonly="state in ['converted', 'approved']"/>
-                            <field name="custom_partner" invisible="is_customer_type"
+
+                            <field name="project_category_id"
                                    readonly="state in ['converted', 'approved']"/>
-                            <field name="position" readonly="state in ['converted', 'approved']"/>
-                            <field name="phone" readonly="state in ['converted', 'approved']"/>
-                            <field name="email" readonly="state in ['converted', 'approved']"/>
-                            <field name="existing_partner_id" invisible="1"/>
+
+                            <field name="name" string="Project Name"
+                                   placeholder="Project Name..."
+                                   required="1"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="source_id"
+                                   readonly="state in ['converted', 'approved']"/>
+
                             <field name="creation_date" readonly="1"/>
-                            <field name="probability" readonly="state in ['converted', 'approved']"/>
-                            <field name="expected_confirmation_date" readonly="state in ['converted', 'approved']"/>
-                            <field name="website" readonly="state in ['converted', 'approved']" invisible="1"/>
-                            <field name="source_id" readonly="state in ['converted', 'approved']"/>
-                            <field name="assigned_id" readonly="state in ['converted', 'approved']"/>
-                            <!--                            <label for="street" string="Address"/>-->
-                            <!--                            <div class="o_address_format">-->
-                            <!--                                <field name="street" placeholder="Street..." class="o_address_street"-->
-                            <!--                                       readonly="state in ['converted', 'approved']"/>-->
-                            <!--                                <field name="street2" placeholder="Street 2..." class="o_address_street"-->
-                            <!--                                       readonly="state in ['converted', 'approved']"/>-->
-                            <!--                                <field name="city_id" placeholder="City" class="o_address_city"-->
-                            <!--                                       domain="[('country_id', '=', country_id)]"-->
-                            <!--                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"-->
-                            <!--                                       readonly="state in ['converted', 'approved']"/>-->
-                            <!--                                &lt;!&ndash;                                <field name="city_id" placeholder="City" class="o_address_city"&ndash;&gt;-->
-                            <!--                                &lt;!&ndash;                                       domain="[('country_id', '=?', country_id), ('region_id', '=?', region_id)]"&ndash;&gt;-->
-                            <!--                                &lt;!&ndash;                                       context="{'default_region_id': region_id}"&ndash;&gt;-->
-                            <!--                                &lt;!&ndash;                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"&ndash;&gt;-->
-                            <!--                                &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
-                            <!--                                <field name="city" invisible="1" readonly="state in ['converted', 'approved']"/>-->
-                            <!--                                <field name="state_id" class="o_address_state" placeholder="State"-->
-                            <!--                                       options="{&quot;no_open&quot;: True}" domain="[('country_id', '=', country_id)]"-->
-                            <!--                                       readonly="state in ['converted', 'approved']"/>-->
-                            <!--                                <field name="district" placeholder="District..."-->
-                            <!--                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"-->
-                            <!--                                       readonly="state in ['converted', 'approved']"/>-->
-                            <!--                                <field name="region_id" placeholder="Region..."-->
-                            <!--                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"-->
-                            <!--                                       readonly="state in ['converted', 'approved']"/>-->
-                            <!--                                <field name="zip" placeholder="ZIP" class="o_address_zip"-->
-                            <!--                                       readonly="state in ['converted', 'approved']"/>-->
-                            <!--                                <field name="country_id" placeholder="Country" class="o_address_country"-->
-                            <!--                                       options="{&quot;no_open&quot;: True, &quot;no_create&quot;: True}"-->
-                            <!--                                       readonly="state in ['converted', 'approved']"/>-->
-                            <!--                            </div>-->
                         </group>
-                        <group>
-                            <field name="company_name" readonly="state in ['converted', 'approved']"/>
-                            <field name="phone_number" readonly="state in ['converted', 'approved']"/>
-                            <field name="description" nolabel="0" colspan="2"
+
+                        <!-- RIGHT: PROJECT INFORMATION -->
+                        <group string="Project Information">
+                            <field name="product_group_id" string="Product Category"
+                                   context="{'show_code_only': True}"
+                                   invisible="not show_product_group"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="product_category_ids" string="Product Group"
+                                   widget="many2many_tags"
+                                   domain="[('use_for_crm_commercial', '=', True), ('exclude_category', '=', False), ('parent_id', 'child_of', product_group_id), ('id', '!=', product_group_id)] if product_group_id else [('id', '=', False)]"
+                                   readonly="state in ['converted', 'approved']"/>
+
+
+                            <field name="capacity"
+                                   widget="many2many_tags"
+                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="tag_ids" string="Tags"
+                                   widget="many2many_tags"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="description"
                                    placeholder="Enter detailed lead notes and scope of work..."
                                    readonly="state in ['converted', 'approved']"/>
-                            <!--                            <field name="creation_date" readonly="1"/>-->
-                            <!--                            <field name="probability" readonly="state in ['converted', 'approved']"/>-->
-                            <!--                            <field name="expected_confirmation_date" readonly="state in ['converted', 'approved']"/>-->
-                            <!--                            <field name="website" readonly="state in ['converted', 'approved']" invisible="1"/>-->
-                            <field name="tag_ids" widget="many2many_tags" readonly="state in ['converted', 'approved']"/>
-                            <!--                            <field name="source_id" readonly="state in ['converted', 'approved']"/>-->
-                            <!--                            <field name="assigned_id" readonly="state in ['converted', 'approved']"/>-->
                         </group>
-                    </group>
-                    <group string="Project Location">
-                        <field name="street" string="Street 1" readonly="state in ['converted', 'approved']"/>
-                        <field name="street2" string="Street 2" readonly="state in ['converted', 'approved']"/>
-                        <field name="city_id" string="City" domain="[('country_id', '=', country_id)]"
-                               options="{'no_create': True, 'no_edit': True, 'no_open': True}"
-                               readonly="state in ['converted', 'approved']"/>
-                        <field name="district" string="District"
-                               options="{'no_create': True, 'no_edit': True, 'no_open': True}"
-                               readonly="state in ['converted', 'approved']"/>
-                        <field name="state_id" string="State" domain="[('country_id', '=', country_id)]"
-                               readonly="state in ['converted', 'approved']"/>
-                        <field name="zip" string="Zip Code" readonly="state in ['converted', 'approved']"/>
-                        <field name="region_id" string="Region"
-                               options="{'no_create': True, 'no_edit': True, 'no_open': True}"
-                               force_save="1"
-                               readonly="state in ['converted', 'approved']"/>
-                        <field name="country_id" string="Country" readonly="state in ['converted', 'approved']"/>
+
+                        <!-- LEFT: CUSTOMER INFORMATION -->
+                        <group string="Customer Information">
+                            <field name="partner_id" string="Customer/Lead"
+                                   invisible="not is_customer_type"
+                                   context="{'default_partner_type_hhs': 'customer', 'default_sub_partner_type': 'crm_lead'}"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="custom_partner" string="Customer/Lead"
+                                   invisible="is_customer_type"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="company_name"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="position"
+                                   readonly="state in ['converted', 'approved']"/>
+                        </group>
+
+                        <!-- RIGHT: CUSTOMER CONTACT INFORMATION -->
+                        <group string="">
+                            <field name="phone" string="Phone Number"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="phone_number" string="Mobile Number"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="email"
+                                   readonly="state in ['converted', 'approved']"/>
+                        </group>
+
+                        <!-- LEFT: PROJECT LOCATION -->
+                        <group string="Project Location">
+                            <field name="street" string="Street"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="street2" string="Street2"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="city_id" string="City"
+                                   domain="[('country_id', '=', country_id)]"
+                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="district" string="District"
+                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                                   readonly="state in ['converted', 'approved']"/>
+                        </group>
+
+                        <!-- RIGHT: PROJECT LOCATION -->
+                        <group string="">
+                            <field name="state_id" string="State"
+                                   domain="[('country_id', '=', country_id)]"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="region_id" string="Region"
+                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"
+                                   force_save="1"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="zip" string="Zipcode"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="country_id" string="Country"
+                                   readonly="state in ['converted', 'approved']"/>
+                        </group>
+
+                        <!-- LEFT: OPPORTUNITY DETAILS -->
+                        <group string="Opportunity Details">
+                            <field name="lead_value"
+                                   readonly="state in ['waiting', 'approved', 'converted']"/>
+
+                            <field name="probability" string="Probability(%)"
+                                   readonly="state in ['converted', 'approved']"/>
+                        </group>
+
+                        <!-- RIGHT: OPPORTUNITY DETAILS -->
+                        <group string="">
+                            <field name="expected_confirmation_date"
+                                   readonly="state in ['converted', 'approved']"/>
+
+                            <field name="assigned_id" string="Assigned Salesman"
+                                   readonly="state in ['converted', 'approved']"/>
+                        </group>
+
+                        <!-- HIDDEN SUPPORTING FIELDS -->
+                        <field name="warehouse_ids" invisible="1"/>
+                        <field name="crm_product_category_ids" invisible="1"/>
+                        <field name="show_product_group" invisible="1"/>
+                        <field name="is_customer_type" invisible="1"/>
+                        <field name="existing_partner_id" invisible="1"/>
+                        <field name="restrict_customer_salesman_id" invisible="1"/>
                         <field name="city" invisible="1"/>
+                        <field name="work_center_id" invisible="1"/>
+
                     </group>
+
+                    <!--                    <group string="Basic Information">-->
+                    <!--                        <group>-->
+                    <!--                            <field name="warehouse_id" domain="[('id','in',warehouse_ids)]"-->
+                    <!--                                   options="{&quot;no_open&quot;: True, &quot;no_create&quot;: True}"-->
+                    <!--                                   readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="work_center_id" options="{'no_open': True, 'no_create': True}"-->
+                    <!--                                   readonly="state in ['converted', 'approved']" invisible="1"/>-->
+                    <!--                            <field name="name" placeholder="Project Name..." required='1' readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="warehouse_ids" widget="many2many_tags" invisible="1"-->
+                    <!--                                   readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="project_category_id" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="crm_product_category_ids" widget="many2many_tags" invisible="1"-->
+                    <!--                                   readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            &lt;!&ndash; # added by vengatesh sep 21  crm_product_category_ids&ndash;&gt;-->
+                    <!--                            <field name="show_product_group" invisible="1"-->
+                    <!--                                   readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="product_group_id" string="Product Category" context="{'show_code_only': True}"-->
+                    <!--                                   invisible="not show_product_group" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="product_category_ids" string="Product Group" widget="many2many_tags"-->
+                    <!--                                   domain="[('use_for_crm_commercial', '=', True), ('exclude_category', '=', False), ('parent_id', 'child_of', product_group_id), ('id', '!=', product_group_id)] if product_group_id else [('id', '=', False)]"-->
+                    <!--                                   readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            &lt;!&ndash;                            <field name="product_category_id"/>&ndash;&gt;-->
+                    <!--                            <field name="capacity" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="lead_value" readonly="state in ['waiting', 'approved', 'converted']"/>-->
+                    <!--                            <field name="customer_type_id"-->
+                    <!--                                   options="{'no_create': True, 'no_edit': True, 'no_open': True}"-->
+                    <!--                                   readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="is_customer_type" invisible="1" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="restrict_customer_salesman_id" invisible="1"/>-->
+                    <!--                            <field name="partner_id" invisible="not is_customer_type"-->
+                    <!--                                   context="{'default_partner_type_hhs': 'customer', 'default_sub_partner_type': 'crm_lead'}"-->
+                    <!--                                   readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="custom_partner" invisible="is_customer_type"-->
+                    <!--                                   readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="position" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="phone" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="email" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="existing_partner_id" invisible="1"/>-->
+                    <!--                            <field name="creation_date" readonly="1"/>-->
+                    <!--                            <field name="probability" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="expected_confirmation_date" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="website" readonly="state in ['converted', 'approved']" invisible="1"/>-->
+                    <!--                            <field name="source_id" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="assigned_id" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            &lt;!&ndash;                            <label for="street" string="Address"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                            <div class="o_address_format">&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                <field name="street" placeholder="Street..." class="o_address_street"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                <field name="street2" placeholder="Street 2..." class="o_address_street"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                <field name="city_id" placeholder="City" class="o_address_city"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       domain="[('country_id', '=', country_id)]"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                &lt;!&ndash;                                <field name="city_id" placeholder="City" class="o_address_city"&ndash;&gt;&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                &lt;!&ndash;                                       domain="[('country_id', '=?', country_id), ('region_id', '=?', region_id)]"&ndash;&gt;&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                &lt;!&ndash;                                       context="{'default_region_id': region_id}"&ndash;&gt;&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                &lt;!&ndash;                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"&ndash;&gt;&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                <field name="city" invisible="1" readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                <field name="state_id" class="o_address_state" placeholder="State"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       options="{&quot;no_open&quot;: True}" domain="[('country_id', '=', country_id)]"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                <field name="district" placeholder="District..."&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                <field name="region_id" placeholder="Region..."&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       options="{'no_create': True, 'no_edit': True, 'no_open': True}"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                <field name="zip" placeholder="ZIP" class="o_address_zip"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                <field name="country_id" placeholder="Country" class="o_address_country"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       options="{&quot;no_open&quot;: True, &quot;no_create&quot;: True}"&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                                       readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                            </div>&ndash;&gt;-->
+                    <!--                        </group>-->
+                    <!--                        <group>-->
+                    <!--                            <field name="company_name" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="phone_number" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            <field name="description" nolabel="0" colspan="2"-->
+                    <!--                                   placeholder="Enter detailed lead notes and scope of work..."-->
+                    <!--                                   readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            &lt;!&ndash;                            <field name="creation_date" readonly="1"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                            <field name="probability" readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                            <field name="expected_confirmation_date" readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                            <field name="website" readonly="state in ['converted', 'approved']" invisible="1"/>&ndash;&gt;-->
+                    <!--                            <field name="tag_ids" widget="many2many_tags" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                            &lt;!&ndash;                            <field name="source_id" readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                            &lt;!&ndash;                            <field name="assigned_id" readonly="state in ['converted', 'approved']"/>&ndash;&gt;-->
+                    <!--                        </group>-->
+                    <!--                    </group>-->
+                    <!--                    <group string="Project Location">-->
+                    <!--                        <field name="street" string="Street 1" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                        <field name="street2" string="Street 2" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                        <field name="city_id" string="City" domain="[('country_id', '=', country_id)]"-->
+                    <!--                               options="{'no_create': True, 'no_edit': True, 'no_open': True}"-->
+                    <!--                               readonly="state in ['converted', 'approved']"/>-->
+                    <!--                        <field name="district" string="District"-->
+                    <!--                               options="{'no_create': True, 'no_edit': True, 'no_open': True}"-->
+                    <!--                               readonly="state in ['converted', 'approved']"/>-->
+                    <!--                        <field name="state_id" string="State" domain="[('country_id', '=', country_id)]"-->
+                    <!--                               readonly="state in ['converted', 'approved']"/>-->
+                    <!--                        <field name="zip" string="Zip Code" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                        <field name="region_id" string="Region"-->
+                    <!--                               options="{'no_create': True, 'no_edit': True, 'no_open': True}"-->
+                    <!--                               force_save="1"-->
+                    <!--                               readonly="state in ['converted', 'approved']"/>-->
+                    <!--                        <field name="country_id" string="Country" readonly="state in ['converted', 'approved']"/>-->
+                    <!--                        <field name="city" invisible="1"/>-->
+                    <!--                    </group>-->
                     <notebook>
                         <page string="Approval" name="dynamic_approval" invisible="1">
                             <group>
@@ -281,5 +431,13 @@
         <field name="name">Commercial Leads</field>
         <field name="res_model">crm.commercial.lead</field>
         <field name="view_mode">tree,form</field>
+    </record>
+
+    <record id="action_crm_commercial_lead_approval" model="ir.actions.act_window">
+        <field name="name">Lead Approval</field>
+        <field name="res_model">crm.commercial.lead</field>
+        <field name="view_mode">tree,form</field>
+        <field name="domain">[('state', '=', 'waiting')]</field>
+        <field name="context">{'only_my_approvals': True}</field>
     </record>
 </odoo>

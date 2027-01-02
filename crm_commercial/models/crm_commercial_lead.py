@@ -62,6 +62,7 @@ class CrmCommercialLead(models.Model):
         copy=False,
         index=True,
     )
+    commercial_registration_number=fields.Char(string="CR Number")
     creation_date = fields.Date(
         string="Creation Date",
         default=fields.Date.context_today,
@@ -123,31 +124,63 @@ class CrmCommercialLead(models.Model):
             dom.append(("region_id", "=", user.crm_commercial_region_id.id))
         if user.crm_commercial_city_id:
             dom.append(("city_id", "=", user.crm_commercial_city_id.id))
-        is_manager = user.has_group("crm_commercial.group_crm_commercial_manager") or user.has_group("base.group_system")
-        if dom and not is_manager:
-            dom = expression.AND([
-                dom,
-                [
-                    "|", "|", "|", "|",
+        if self.env.context.get("only_my_approvals") and not self.env.su:
+            my_waiting_dom = [
+                ("state", "=", "waiting"),
+                "|",
+                ("user_ids", "in", [user.id]),
+                ("group_ids", "in", user.groups_id.ids),
+            ]
+            return expression.AND([dom, my_waiting_dom]) if dom else my_waiting_dom
+        if user._is_in_crm_approvals(self._get_lead_approvals()):
+            return dom
+        approval_dom = [
+            "|",
+            "&",
+            ("state", "=", "waiting"),
+            "|",
+            ("user_ids", "in", [user.id]),
+            ("group_ids", "in", user.groups_id.ids),
+            "|",
+            ("approved_user_ids", "in", [user.id]),
+            ("rejected_user_id", "=", user.id),
+        ]
+        scope_dom = []
+        if user.is_salesman:
+            salesman_dom = [
+                "|",
+                ("partner_id.user_id", "=", user.id),
+                "&",
+                ("partner_id", "=", False),
+                ("existing_partner_id.user_id", "=", user.id),
+            ]
+            scope_dom = expression.OR([salesman_dom, approval_dom])
+        else:
+            is_manager = user.has_group("crm_commercial.group_crm_commercial_manager") or user.has_group("base.group_system")
+            if not is_manager:
+                user_dom = [
+                    "|", "|",
                     ("assigned_id", "=", user.id),
                     ("assigned_id.reporting_manager_id", "=", user.id),
                     ("create_uid", "=", user.id),
-                    ("user_ids", "in", [user.id]),
-                    ("group_ids", "in", user.groups_id.ids),
-                ],
-            ])
-        return dom
+                ]
+                scope_dom = expression.OR([user_dom, approval_dom])
+        if dom and scope_dom:
+            return expression.AND([dom, scope_dom])
+        return dom or scope_dom
 
     @api.model
-    def _search(self, domain, offset=0, limit=None, order=None):
+    def _apply_lead_search_domain(self, domain):
+        """Apply user scope and dropdown-only confirmed lead filtering, skipping ID lookups."""
+        is_id_search = any(
+            isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
+            for term in domain
+        )
+        if is_id_search:
+            return domain
         region_city_dom = self._get_user_region_city_domain()
         if region_city_dom:
-            is_id_search = any(
-                isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
-                for term in domain
-            )
-            if not is_id_search:
-                domain = expression.AND([region_city_dom, list(domain)])
+            domain = expression.AND([region_city_dom, list(domain)])
         if self.env.context.get("filter_confirmed_leads"):
             confirmed_quotes = self.env["crm.commercial.quotation"].sudo().search([
                 ("lead_id", "!=", False),
@@ -156,30 +189,60 @@ class CrmCommercialLead(models.Model):
             confirmed_lead_ids = confirmed_quotes.mapped("lead_id").ids
             if confirmed_lead_ids:
                 domain = expression.AND([[("id", "not in", confirmed_lead_ids)], list(domain)])
+        return domain
+
+    @api.model
+    def _search(self, domain, offset=0, limit=None, order=None):
+        domain = self._apply_lead_search_domain(domain)
         return super()._search(domain, offset=offset, limit=limit, order=order)
 
     # 20261121 Gokul Region
     @api.model
     def _read_group(self, domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, order=None):
-        region_city_dom = self._get_user_region_city_domain()
-        if region_city_dom:
-            is_id_search = any(
-                isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
-                for term in domain
-            )
-            if not is_id_search:
-                domain = expression.AND([region_city_dom, list(domain)])
-        if self.env.context.get("filter_confirmed_leads"):
-            confirmed_quotes = self.env["crm.commercial.quotation"].sudo().search([
-                ("lead_id", "!=", False),
-                ("state", "in", ["confirmed", "partially_delivered", "delivered"]),
-            ])
-            confirmed_lead_ids = confirmed_quotes.mapped("lead_id").ids
-            if confirmed_lead_ids:
-                domain = expression.AND([[("id", "not in", confirmed_lead_ids)], list(domain)])
-        return super()._read_group(
-            domain, groupby=groupby, aggregates=aggregates, having=having, offset=offset, limit=limit, order=order
-        )
+        domain = self._apply_lead_search_domain(domain)
+
+    # @api.model
+    # def _search(self, domain, offset=0, limit=None, order=None):
+    #     region_city_dom = self._get_user_region_city_domain()
+    #     if region_city_dom:
+    #         is_id_search = any(
+    #             isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
+    #             for term in domain
+    #         )
+    #         if not is_id_search:
+    #             domain = expression.AND([region_city_dom, list(domain)])
+    #     if self.env.context.get("filter_confirmed_leads"):
+    #         confirmed_quotes = self.env["crm.commercial.quotation"].sudo().search([
+    #             ("lead_id", "!=", False),
+    #             ("state", "in", ["confirmed", "partially_delivered", "delivered"]),
+    #         ])
+    #         confirmed_lead_ids = confirmed_quotes.mapped("lead_id").ids
+    #         if confirmed_lead_ids:
+    #             domain = expression.AND([[("id", "not in", confirmed_lead_ids)], list(domain)])
+    #     return super()._search(domain, offset=offset, limit=limit, order=order)
+
+    # 20261121 Gokul Region
+    # @api.model
+    # def _read_group(self, domain, groupby=(), aggregates=(), having=(), offset=0, limit=None, order=None):
+    #     region_city_dom = self._get_user_region_city_domain()
+        # if region_city_dom:
+        #     is_id_search = any(
+        #         isinstance(term, (list, tuple)) and len(term) >= 3 and term[0] == "id" and term[1] in ("=", "in")
+        #         for term in domain
+        #     )
+        #     if not is_id_search:
+        #         domain = expression.AND([region_city_dom, list(domain)])
+        # if self.env.context.get("filter_confirmed_leads"):
+        #     confirmed_quotes = self.env["crm.commercial.quotation"].sudo().search([
+        #         ("lead_id", "!=", False),
+        #         ("state", "in", ["confirmed", "partially_delivered", "delivered"]),
+        #     ])
+        #     confirmed_lead_ids = confirmed_quotes.mapped("lead_id").ids
+        #     if confirmed_lead_ids:
+        #         domain = expression.AND([[("id", "not in", confirmed_lead_ids)], list(domain)])
+        # return super()._read_group(
+        #     domain, groupby=groupby, aggregates=aggregates, having=having, offset=offset, limit=limit, order=order
+        # )
 
     # date oct 7 2026
     warehouse_ids = fields.Many2many(
@@ -264,19 +327,54 @@ class CrmCommercialLead(models.Model):
         index=True,
     )
 
+    @api.model
+    def _is_customer_type_record(self, ctype):
+        """Return True when the Customer Type master represents an existing Customer."""
+        if not ctype:
+            return False
+        name_l = (ctype.name or "").strip().lower()
+        code_l = (ctype.code or "").strip().lower()
+        return "customer" in name_l or "customer" in code_l or code_l == "01"
+
+    @api.model
+    def _is_lead_customer_type_record(self, ctype):
+        """Return True when the Customer Type master represents a new Lead."""
+        if not ctype:
+            return False
+        name_l = (ctype.name or "").strip().lower()
+        code_l = (ctype.code or "").strip().lower()
+        return "lead" in name_l or "lead" in code_l or code_l == "02"
+
+    @api.model
+    def _get_customer_type_record(self):
+        """Resolve the 'Customer' Customer Type dynamically regardless of master code."""
+        CType = self.env["crm.commercial.customer.type"].sudo()
+        return (
+                CType.search([("name", "=ilike", "customer")], order="id asc", limit=1)
+                or CType.search([("name", "ilike", "customer")], order="id asc", limit=1)
+                or CType.search([("code", "ilike", "customer")], order="id asc", limit=1)
+                or CType.search([("code", "=", "01")], order="id asc", limit=1)
+        )
+
     @api.depends(
         "customer_type_id",
         "customer_type_id.name",
+        "customer_type_id.code",
         "partner_id",
         "partner_id.name",
         "custom_partner",
+        "company_name",
     )
     def _compute_customer_partner_name(self):
         for rec in self:
-            if rec.customer_type_id.name == "Customer":
+            if rec._is_customer_type_record(rec.customer_type_id):
                 rec.customer_partner_name = rec.partner_id.name or ""
             else:
-                rec.customer_partner_name = rec.custom_partner or ""
+                rec.customer_partner_name = (
+                        (rec.custom_partner or "").strip()
+                        or (rec.company_name or "").strip()
+                        or ""
+                )
 
     is_customer_type = fields.Boolean(
         compute="_compute_is_customer_type",
@@ -319,10 +417,10 @@ class CrmCommercialLead(models.Model):
     #         'user_sequence_ids': user_sequence_vals,
     #     }
 
-    @api.depends("customer_type_id")
+    @api.depends("customer_type_id", "customer_type_id.name", "customer_type_id.code")
     def _compute_is_customer_type(self):
         for rec in self:
-            rec.is_customer_type = rec.customer_type_id.code == "01"
+            rec.is_customer_type = rec._is_customer_type_record(rec.customer_type_id)
 
     # @api.onchange("customer_type_id")
     # def _onchange_customer_type_id(self):
@@ -357,7 +455,7 @@ class CrmCommercialLead(models.Model):
     # sep 28 2026  Added by vengatesh
     @api.onchange("customer_type_id")
     def _onchange_customer_type_id(self):
-        if self.customer_type_id and self.customer_type_id.code != "01":
+        if self.customer_type_id and not self._is_customer_type_record(self.customer_type_id):
             self.partner_id = False
             self.existing_partner_id = False
             self.phone = False
@@ -372,6 +470,8 @@ class CrmCommercialLead(models.Model):
             # self.country_id = False
             self.zip = False
             self.custom_partner = False
+        self._compute_is_customer_type()
+
 
     def _validate_not_blocked_customer(self, partner):
         if partner and getattr(partner, "blocked_customer", False):
@@ -449,10 +549,7 @@ class CrmCommercialLead(models.Model):
                 self.phone_number = self.partner_id.phone
             self.existing_partner_id = self.partner_id
 
-            customer_type = self.env["crm.commercial.customer.type"].search(
-                [("code", "=", "01")],
-                limit=1,
-            )
+            customer_type = self._get_customer_type_record()
 
             if customer_type:
                 self.customer_type_id = customer_type
@@ -520,10 +617,9 @@ class CrmCommercialLead(models.Model):
 
             # If partner is not already set on lead, set it and auto-fill details
             if not self.partner_id:
-                customer_type = self.env["crm.commercial.customer.type"].search(
-                    [("code", "=", "01")],
-                    limit=1,
-                )
+                customer_type = self._get_customer_type_record()
+
+
                 if customer_type:
                     self.customer_type_id = customer_type
                     self.is_customer_type = True
@@ -591,14 +687,14 @@ class CrmCommercialLead(models.Model):
     )
 
     company_name = fields.Char(string="Company Name")
-    phone_number = fields.Char(string="Phone Number")
+    phone_number = fields.Char(string="Phone Number", required=True)
 
     @api.constrains("customer_type_id", "company_name", "custom_partner")
     def _check_lead_company_or_name(self):
         for rec in self:
             if (
                     rec.customer_type_id
-                    and rec.customer_type_id.name == "Lead"
+                    and rec._is_lead_customer_type_record(rec.customer_type_id)
                     and not (rec.company_name or "").strip()
                     and not (rec.custom_partner or "").strip()
             ):
@@ -798,11 +894,19 @@ class CrmCommercialLead(models.Model):
             if not is_child:
                 self.product_category_ids = False
 
-    capacity = fields.Char(string="Capacity",required=True)
+    # capacity = fields.Char(string="Capacity",required=True)
+    capacity = fields.Many2many(
+        "crm.commercial.capacity",
+        "crm_commercial_lead_capacity_rel",
+        "lead_id",
+        "capacity_id",
+        string="Capacity",
+        required=True,
+    )
     email = fields.Char(string="Email", required=True, index=True)
     lead_value = fields.Float(string="Lead Value", required=True, default=0.0)
     expected_confirmation_date = fields.Date(string="Expected Confirmation Date",required=True)
-    phone = fields.Char(string="Mobile Number", required=True, index=True)
+    phone = fields.Char(string="Mobile Number", index=True)
     description = fields.Text(string="Description")
 
     @api.constrains("expected_confirmation_date")
@@ -855,7 +959,7 @@ class CrmCommercialLead(models.Model):
         default=lambda self: self.env.user.crm_commercial_region_id.id or False,
     )
     country_id = fields.Many2one(
-        "res.country", string="Country", default=_default_country_id
+        "res.country", string="Country", default=_default_country_id,required=True
     )
     zip = fields.Char(string="Zip Code",required=True)
 
@@ -1429,7 +1533,7 @@ class CrmCommercialLead(models.Model):
 
     @api.onchange("customer_type_id", "company_name")
     def _onchange_company_name_is_company(self):
-        if self.customer_type_id and self.customer_type_id.name == "Lead":
+        if self.customer_type_id and self._is_lead_customer_type_record(self.customer_type_id):
             partner = self.partner_id or self.existing_partner_id
             if partner:
                 partner.is_company = bool(
@@ -1442,14 +1546,18 @@ class CrmCommercialLead(models.Model):
             if not partner:
                 continue
             is_lead = (
-                    rec.customer_type_id
-                    and rec.customer_type_id.name == "Lead"
+                rec.customer_type_id
+                and rec._is_lead_customer_type_record(rec.customer_type_id)
             )
             partner_vals = {}
             if is_lead:
-                partner_vals["is_company"] = bool(
-                    (rec.company_name or "").strip()
-                )
+                company_name = (rec.company_name or "").strip()
+                custom_partner = (rec.custom_partner or "").strip()
+                partner_vals["is_company"] = bool(company_name)
+                if company_name:
+                    partner_vals["name"] = company_name
+                elif custom_partner:
+                    partner_vals["name"] = custom_partner
             if rec.company_name:
                 partner_vals["company_name"] = rec.company_name
             if rec.phone_number:
@@ -1503,7 +1611,6 @@ class CrmCommercialLead(models.Model):
             raise ValidationError(_("Sequence 'crm.commercial.lead' not found!"))
 
         step = getattr(sequence, 'number_increment', 1) or 1
-        prefix = "LEAD-"
         loc = ""
         number = 1
 
@@ -1566,15 +1673,34 @@ class CrmCommercialLead(models.Model):
                 loc = date_range.location_code or loc
                 number = date_range.number_next_actual
                 date_range.sudo().write({'number_next_actual': number + step})
+            else:
+                number = sequence.number_next_actual
+                sequence.sudo().write({'number_next_actual': number + step})
 
         else:
             number = sequence.number_next_actual
             sequence.sudo().write({'number_next_actual': number + step})
 
-        if loc and loc.startswith(prefix):
-            loc = loc[len(prefix):]
+        raw_prefix = (sequence.prefix or "").strip()
+        prefix, suffix = sequence._get_prefix_suffix()
+        prefix = prefix or ""
+        suffix = suffix or ""
+        padding = sequence.padding
+        has_date_tokens = "%(" in raw_prefix or "%(" in (sequence.suffix or "")
+        include_loc = bool(date_range or getattr(sequence, 'use_location_wise', False))
+        loc_part = loc if include_loc else ""
+        if prefix and loc_part and loc_part.startswith(prefix):
+            loc_part = loc_part[len(prefix):]
+        date_part = (
+            ""
+            if (has_date_tokens or (not sequence.use_date_range and not getattr(sequence, 'use_location_wise', False)))
+            else f"{year_str}{month_str}"
+        )
 
-        seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+        def _format_seq(num):
+            return f"{prefix}{loc_part}{date_part}{str(num).zfill(padding)}{suffix}"
+
+        seq = _format_seq(number)
 
         while self.sudo().search([('lead_no', '=', seq)], limit=1):
             number += step
@@ -1582,7 +1708,7 @@ class CrmCommercialLead(models.Model):
                 date_range.sudo().write({'number_next_actual': number + step})
             else:
                 sequence.sudo().write({'number_next_actual': number + step})
-            seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+            seq = _format_seq(number)
 
         return seq
 
@@ -1607,12 +1733,14 @@ class CrmCommercialLead(models.Model):
             partner = rec.partner_id or rec.existing_partner_id
 
             # For Lead type, create a partner if one is not already linked.
-            if not partner and rec.customer_type_id.name == "Lead":
+            if not partner and rec._is_lead_customer_type_record(rec.customer_type_id):
+                company_name = (rec.company_name or "").strip()
+                custom_partner = (rec.custom_partner or "").strip()
                 partner = Partner.create({
-                    "name": rec.custom_partner or rec.name,
+                    "name": company_name or custom_partner or rec.name,
                     "company_name": rec.company_name or False,
                     "phone": rec.phone_number or False,
-                    "is_company": True,
+                    "is_company": bool(company_name),
                     "customer_city_id": rec.city_id.id or False,
                     "street": rec.street or False,
                     "street2": rec.street2 or False,
@@ -1635,22 +1763,22 @@ class CrmCommercialLead(models.Model):
 
             if (rec.assigned_id and rec.assigned_id.lead_auto_approval) or self.env.user.lead_auto_approval:
                 rec.state = "approved"
-            elif (
-                rec.state == "draft"
-                and rec._is_lead_approval_required()
-                and not self.env.context.get("skip_auto_submit")
-                and not self.env.context.get("approval_flow")
-            ):
-                rec.with_context(approval_flow=True).action_submit_for_approval()
+            # elif (
+            #     rec.state == "draft"
+            #     and rec._is_lead_approval_required()
+            #     and not self.env.context.get("skip_auto_submit")
+            #     and not self.env.context.get("approval_flow")
+            # ):
+            #     rec.with_context(approval_flow=True).action_submit_for_approval()
 
         return records
 
     def write(self, vals):
         if (
-            "region_id" in vals
-            and not self.env.su
-            and not self.env.context.get("ignore_region_filter")
-            and self.env.user.crm_commercial_region_id
+                "region_id" in vals
+                and not self.env.su
+                and not self.env.context.get("ignore_region_filter")
+                and self.env.user.crm_commercial_region_id
         ):
             vals = dict(vals, region_id=self.env.user.crm_commercial_region_id.id)
         res = super(CrmCommercialLead, self).write(vals)
@@ -1658,9 +1786,11 @@ class CrmCommercialLead(models.Model):
                 field in vals
                 for field in (
                         "company_name",
+                        "custom_partner",
                         "phone_number",
                         "partner_id",
                         "existing_partner_id",
+                        "customer_type_id",
                 )
         ):
             self._update_partner_company_details()
@@ -1738,6 +1868,25 @@ class CrmCommercialLead(models.Model):
     def action_reject(self):
         self.write({"state": "rejected"})
 
+    def _get_lead_quotation_type(self):
+        """Resolve the Quotation Type dynamically without hardcoding a specific code."""
+        QType = self.env["crm.commercial.quotation.type"].sudo()
+        qtype = (
+                QType.search([("name", "=ilike", "lead")], order="id asc", limit=1)
+                or QType.search([("name", "ilike", "lead")], order="id asc", limit=1)
+                or QType.search([("code", "ilike", "lead")], order="id asc", limit=1)
+                or QType.search([("code", "=", "01")], order="id asc", limit=1)
+                or QType.search([], order="id asc", limit=1)
+        )
+        if not qtype:
+            raise UserError(
+                _(
+                    "No active Quotation Type found. Please create at least one "
+                    "Quotation Type under Configuration > CRM Commercial Masters > Quotation Types."
+                )
+            )
+        return qtype
+
     def action_convert_to_quotation(self):
         self.ensure_one()
         if not self.create_uid or self.create_uid.id != self.env.uid:
@@ -1801,14 +1950,22 @@ class CrmCommercialLead(models.Model):
             if existing_partner:
                 partner = existing_partner
             else:
+                company_name = (self.company_name or "").strip()
+                custom_partner = (self.custom_partner or "").strip()
                 partner = Partner.create(
                     {
-                        "name": self.partner_id.name if self.partner_id else (self.custom_partner or self.name),
+                        "name": self.partner_id.name if self.partner_id else (company_name or custom_partner or self.name),
+                        "company_name": self.company_name or False,
+                        "is_company": bool(company_name),
+                        "phone": self.phone or False,
                         "email": self.email,
-                        "mobile": self.phone,
+                        "mobile": self.phone_number,
                         "street": self.street,
                         "street2": self.street2,
+                        "customer_city_id": self.city_id.id if self.city_id else False,
                         "city": self.city,
+                        "district_id": self.district.id if self.district else False,
+                        "region_id": self.region_id.id if self.region_id else False,
                         "state_id": self.state_id.id if self.state_id else False,
                         "zip": self.zip,
                         "country_id": self.country_id.id if self.country_id else False,
@@ -1823,16 +1980,17 @@ class CrmCommercialLead(models.Model):
         #     'quotation_type_id': self.lead_no,
         #     'lead_id': self.id,
         # }
+        quotation_type = self._get_lead_quotation_type()
         quotation = (
             self.env["crm.commercial.quotation"]
             .with_context(skip_validation=True)
             .create(
                 {
-                    # "quotation_type_id":self.lead_no,
+                    "quotation_type_id": quotation_type.id,
                     "lead_id": self.id,
                     "lead_no": self.lead_no,
                     "partner_id": partner.id,
-                    "to_name": partner.name,
+                    "to_name": (self.custom_partner or "").strip() or partner.name,
                     "email": self.email,
                     "phone": self.phone,
                     "street": self.street,
@@ -1853,7 +2011,7 @@ class CrmCommercialLead(models.Model):
                     ),
                     "assigned_id": self.assigned_id.id,
                     "expected_confirmation_date": self.expected_confirmation_date,
-                    # "capacity": self.capacity if self.capacity else False,
+                    "capacity": [(6, 0, self.capacity.ids)] if self.capacity else False,
                     "category_id": self.product_group_id.id if self.product_group_id else False,
                     "product_category_ids": [(6, 0, self.product_category_ids.ids)] if self.product_category_ids else False,
                     "project_category_id": self.project_category_id.id if self.project_category_id else False,
@@ -1876,8 +2034,8 @@ class CrmCommercialLead(models.Model):
         # project_category_id.update({"product_category_id":project_category_id})
         # print("==============================", self.product_category_id)
         # print("==============================", self.project_category_id)
-        quotation_type_id = self.env['crm.commercial.quotation.type'].search([('code', '=', '01')], limit=1)
-        quotation.update({"quotation_type_id": quotation_type_id, })
+        # quotation_type_id = self.env['crm.commercial.quotation.type'].search([('code', '=', '01')], limit=1)
+        # quotation.update({"quotation_type_id": quotation_type_id, })
         self.state = "converted"
         return {
             "type": "ir.actions.act_window",

@@ -43,72 +43,132 @@
                             <field name="project_name" readonly="1"/>
                         </h2>
                     </div>
-                    <group string="Order Header">
-                        <group>
-                            <field name="quotation_id" readonly="1" invisible="1"/>
-                            <field name="quotation_no" readonly="1"/>
-                            <field name="quotation_type_id" readonly="1"/>
-                            <field name="partner_id" readonly="1"/>
-                            <field name="to_name" readonly="1"/>
-                            <field name="email" readonly="1"/>
-                            <field name="phone" readonly="1"/>
-                            <field name="warehouse_id" readonly="1"/>
-                            <field name="work_center_id" readonly="1"/>
-                            <field name="assigned_id" readonly="1"/>
-                            <field name="project_category_id" readonly="1"/>
+                    <div col="4">
+                        <group string="Lead Information" col="2">
+                            <group>
+                                <field name="warehouse_id" readonly="1"/>
+                                <field name="quotation_no" readonly="1"/>
+                                <field name="assigned_id" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="quotation_type_id" readonly="1"/>
+                                <field name="date_order" readonly="1"/>
+                                <field name="project_category_id" readonly="1"/>
+                            </group>
                         </group>
-                        <group>
-                            <field name="date_order" readonly="1"/>
-                            <field name="expiry_date" readonly="1"/>
-                            <field name="expected_gross_margin" readonly="1"/>
-                            <field name="actual_gross_margin" readonly="1"/>
-                            <field name="consultant_id" readonly="1"/>
-                            <field name="developer" readonly="1"/>
-                            <field name="project_status_id" readonly="1"/>
-                            <field name="project_detail_status_id" readonly="1"/>
-                            <field name="tag_ids" widget="many2many_tags" readonly="1"/>
+                        <group string="Customer Information" col="2">
+                            <group>
+                                <field name="to_name" readonly="1"/>
+                                <field name="email" readonly="1"/>
+                                <field name="phone" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="company_name" readonly="1"/>
+                                <field name="phone_number" readonly="1"/>
+                            </group>
                         </group>
-                    </group>
+                        <group string="Opportunity Details" col="2">
+                            <group>
+                                <field name="expiry_date" readonly="1"/>
+                                <field name="expected_gross_margin" readonly="1"/>
+                                <field name="actual_gross_margin" readonly="1"/>
+                                <field name="consultant_id" readonly="1"/>
+                                <field name="developer" readonly="1"/>
+                                <field name="project_status_id" readonly="1"/>
+                                <field name="project_detail_status_id" readonly="1"/>
+                                <field name="tag_ids" widget="many2many_tags" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="quotation_id" readonly="1" invisible="1"/>
+                                <field name="partner_id" readonly="1"/>
+                                <field name="work_center_id" readonly="1" invisible="1"/>
+                                <field name="allow_cost_rights" invisible="1"/>
+                            </group>
+                        </group>
+                        <group string="Project Location" col="2">
+                            <group>
+                                <field name="street" readonly="1"/>
+                                <field name="street2" readonly="1"/>
+                                <field name="city_id" readonly="1"/>
+                                <field name="city" invisible="1"/>
+                                <field name="district" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="state_id" readonly="1"/>
+                                <field name="zip" readonly="1"/>
+                                <field name="region_id" readonly="1"/>
+                                <field name="country_id" readonly="1"/>
+                            </group>
+                        </group>
+                    </div>
 
-                    <group string="Project Location">
-                        <group>
-                            <field name="street" readonly="1"/>
-                            <field name="street2" readonly="1"/>
-                            <field name="city_id" readonly="1"/>
-                            <field name="city" invisible="1"/>
-                            <field name="district" readonly="1"/>
-                        </group>
-                        <group>
-                            <field name="state_id" readonly="1"/>
-                            <field name="zip" readonly="1"/>
-                            <field name="region_id" readonly="1"/>
-                            <field name="country_id" readonly="1"/>
-                        </group>
-                    </group>
+                    <!--                    <group string="Order Header">-->
+                    <!--                        <group>-->
+                    <!--                            <field name="quotation_id" readonly="1" invisible="1"/>-->
+                    <!--                            <field name="quotation_no" readonly="1"/>-->
+                    <!--                            <field name="quotation_type_id" readonly="1"/>-->
+                    <!--                            <field name="partner_id" readonly="1"/>-->
+                    <!--                            <field name="to_name" readonly="1"/>-->
+                    <!--                            <field name="email" readonly="1"/>-->
+                    <!--                            <field name="phone" readonly="1"/>-->
+                    <!--                            <field name="warehouse_id" readonly="1"/>-->
+                    <!--                            <field name="work_center_id" readonly="1"/>-->
+                    <!--                            <field name="assigned_id" readonly="1"/>-->
+                    <!--                            <field name="project_category_id" readonly="1"/>-->
+                    <!--                        </group>-->
+                    <!--                        <group>-->
+                    <!--                            <field name="date_order" readonly="1"/>-->
+                    <!--                            <field name="expiry_date" readonly="1"/>-->
+                    <!--                            <field name="expected_gross_margin" readonly="1"/>-->
+                    <!--                            <field name="actual_gross_margin" readonly="1"/>-->
+                    <!--                            <field name="consultant_id" readonly="1"/>-->
+                    <!--                            <field name="developer" readonly="1"/>-->
+                    <!--                            <field name="project_status_id" readonly="1"/>-->
+                    <!--                            <field name="project_detail_status_id" readonly="1"/>-->
+                    <!--                            <field name="tag_ids" widget="many2many_tags" readonly="1"/>-->
+                    <!--                        </group>-->
+                    <!--                    </group>-->
 
-                    <group string="Costing &amp; Totals Summary">
-                        <group>
-                            <field name="total_selling_price" readonly="1"/>
-                            <field name="total_cost" readonly="1"/>
-                            <field name="total_supplier_support" readonly="1"/>
-                            <field name="total_dsi" readonly="1"/>
-                            <field name="total_smc" readonly="1"/>
-                        </group>
-                        <group>
-                            <field name="total_promo" readonly="1"/>
-                            <field name="net_price" readonly="1"/>
-                            <field name="total_vat" readonly="1"/>
-                            <field name="total_amount" readonly="1"/>
-                        </group>
-                    </group>
+                    <!--                    <group string="Project Location">-->
+                    <!--                        <group>-->
+                    <!--                            <field name="street" readonly="1"/>-->
+                    <!--                            <field name="street2" readonly="1"/>-->
+                    <!--                            <field name="city_id" readonly="1"/>-->
+                    <!--                            <field name="city" invisible="1"/>-->
+                    <!--                            <field name="district" readonly="1"/>-->
+                    <!--                        </group>-->
+                    <!--                        <group>-->
+                    <!--                            <field name="state_id" readonly="1"/>-->
+                    <!--                            <field name="zip" readonly="1"/>-->
+                    <!--                            <field name="region_id" readonly="1"/>-->
+                    <!--                            <field name="country_id" readonly="1"/>-->
+                    <!--                        </group>-->
+                    <!--                    </group>-->
+
+                    <!--                    <group string="Costing &amp; Totals Summary">-->
+                    <!--                        <group>-->
+                    <!--                            <field name="total_selling_price" readonly="1"/>-->
+                    <!--                            <field name="total_cost" readonly="1"/>-->
+                    <!--                            <field name="total_supplier_support" readonly="1"/>-->
+                    <!--                            <field name="total_dsi" readonly="1"/>-->
+                    <!--                            <field name="total_smc" readonly="1"/>-->
+                    <!--                        </group>-->
+                    <!--                        <group>-->
+                    <!--                            <field name="total_promo" readonly="1"/>-->
+                    <!--                            <field name="net_price" readonly="1"/>-->
+                    <!--                            <field name="total_vat" readonly="1"/>-->
+                    <!--                            <field name="total_amount" readonly="1"/>-->
+                    <!--                        </group>-->
+                    <!--                    </group>-->
 
                     <notebook>
                         <page string="Order Items" name="items_tab">
                             <field name="line_ids" readonly="1">
                                 <tree create="false" edit="false" delete="false">
+                                    <field name="sale_type_id" string="Sale Type" readonly="1" column_invisible="1"/>
                                     <field name="product_group_id" string="Category" readonly="1"
                                            context="{'show_code_only': True}" column_invisible="1"/>
-                                    <field name="product_category_id" string="Group" readonly="1"/>
+                                    <field name="product_category_id" string="Product Group" readonly="1"/>
                                     <field name="product_id" string="Part No / Product" readonly="1"
                                            context="{'crm_commercial_code': True}"/>
                                     <field name="name" string="Description" optional="show" readonly="1"/>
@@ -138,6 +198,27 @@
                                     <field name="status" string="Status" widget="selection"/>
                                 </tree>
                             </field>
+                        </page>
+                        <!-- COSTING & TOTALS SUMMARY -->
+                        <page string="Costing &amp; Totals Summary" name="costing_summary_tab">
+
+                            <group>
+                                <group string="Cost Details">
+                                    <field name="total_selling_price" readonly="1"/>
+                                    <field name="total_cost" readonly="1"/>
+                                    <field name="total_supplier_support" readonly="1"/>
+                                    <field name="total_dsi" readonly="1"/>
+                                    <field name="total_smc" readonly="1"/>
+                                </group>
+
+                                <group string="Price Summary">
+                                    <field name="total_promo" readonly="1"/>
+                                    <field name="net_price" readonly="1"/>
+                                    <field name="total_vat" readonly="1"/>
+                                    <field name="total_amount" readonly="1"/>
+                                </group>
+                            </group>
+
                         </page>
 
                         <page string="Audit Log" name="audit_tab">

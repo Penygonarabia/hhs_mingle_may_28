@@ -23,6 +23,7 @@ class CrmCommercialSaleOrder(models.Model):
     quotation_id = fields.Many2one('crm.commercial.quotation', string='Quotation', readonly=True, index=True)
     quotation_no = fields.Char(string='Quotation No', readonly=True)
     quotation_type_id = fields.Many2one('crm.commercial.quotation.type', string='Quotation Type', readonly=True)
+    company_name=fields.Char(string='Company', readonly=True)
 
     @api.model
     def get_view(self, view_id=None, view_type='form', **options):
@@ -31,6 +32,16 @@ class CrmCommercialSaleOrder(models.Model):
             doc = etree.fromstring(res['arch'])
             for node in doc.xpath("//page[@name='items_tab']//field[@name='product_id']"):
                 node.set('context', "{'crm_commercial_code': True}")
+            for node in doc.xpath("//page[@name='costing_summary_tab']"):
+                node.set("invisible", "not allow_cost_rights")
+                if not doc.xpath("//field[@name='allow_cost_rights']"):
+                    notebook = node.getparent()
+                    if notebook is not None and notebook.getparent() is not None:
+                        sheet = notebook.getparent()
+                        sheet.insert(
+                            list(sheet).index(notebook),
+                            etree.Element("field", name="allow_cost_rights", invisible="1"),
+                        )
             res['arch'] = etree.tostring(doc, encoding='unicode')
         return res
 
@@ -48,12 +59,13 @@ class CrmCommercialSaleOrder(models.Model):
         string='Customer',
         required=True,
         index=True,
-        readonly=True,
         domain=lambda self: self._get_partner_domain(),
     )
     to_name = fields.Char(string='To', readonly=True)
     email = fields.Char(string='Email', readonly=True)
     phone = fields.Char(string='Phone', readonly=True)
+    phone_number = fields.Char(string="Phone Number",readonly=True)
+
 
     # 20261121 Gokul Region
     def _auto_init(self):
@@ -164,17 +176,18 @@ class CrmCommercialSaleOrder(models.Model):
             dom.append(("region_id", "=", user.crm_commercial_region_id.id))
         if user.crm_commercial_city_id:
             dom.append(("city_id", "=", user.crm_commercial_city_id.id))
+        if user.is_salesman:
+            salesman_dom = [("partner_id.user_id", "=", user.id)]
+            return expression.AND([dom, salesman_dom]) if dom else salesman_dom
         is_manager = user.has_group("crm_commercial.group_crm_commercial_manager") or user.has_group("base.group_system")
-        if dom and not is_manager:
-            dom = expression.AND([
-                dom,
-                [
-                    "|", "|",
-                    ("assigned_id", "=", user.id),
-                    ("assigned_id.reporting_manager_id", "=", user.id),
-                    ("create_uid", "=", user.id),
-                ],
-            ])
+        if not is_manager:
+            user_dom = [
+                "|", "|",
+                ("assigned_id", "=", user.id),
+                ("assigned_id.reporting_manager_id", "=", user.id),
+                ("create_uid", "=", user.id),
+            ]
+            dom = expression.AND([dom, user_dom]) if dom else user_dom
         return dom
 
     @api.model
@@ -216,7 +229,7 @@ class CrmCommercialSaleOrder(models.Model):
     country_id = fields.Many2one('res.country', string='Country', readonly=True)
     zip = fields.Char(string='Zip Code', readonly=True)
 
-    warehouse_id = fields.Many2one('stock.warehouse', string='Warehouse', required=True, index=True, readonly=True)
+    warehouse_id = fields.Many2one('stock.warehouse', string='Warehouse', required=True, index=True)
     work_center_id = fields.Many2one(
         'work.center.location',
         string='Work Center',
@@ -246,7 +259,7 @@ class CrmCommercialSaleOrder(models.Model):
                 rec.work_center_id = city_wc
             elif not rec.work_center_id:
                 rec.work_center_id = rec._get_work_center()
-    assigned_id = fields.Many2one('res.users', string='Salesman', required=True, index=True, readonly=True)
+    assigned_id = fields.Many2one('res.users', string='Salesman', index=True, readonly=True)
     project_category_id = fields.Many2one('crm.commercial.project.category', string='Project Category', index=True,
                                           readonly=True)
     project_name = fields.Char(string='Project Name', index=True, readonly=True)
@@ -258,8 +271,8 @@ class CrmCommercialSaleOrder(models.Model):
                                                readonly=True)
     tag_ids = fields.Many2many('crm.tag', string='Tags', readonly=True)
 
-    date_order = fields.Date(string='Order Date', default=fields.Date.context_today, required=True, readonly=True)
-    expiry_date = fields.Date(string='Expiry Date', required=True, index=True)
+    date_order = fields.Date(string='Order Date', default=fields.Date.context_today, readonly=True)
+    expiry_date = fields.Date(string='Expiry Date',index=True)
     state = fields.Selection([
         ('draft', 'Draft'),
         ('confirmed', 'Confirmed'),
@@ -271,6 +284,18 @@ class CrmCommercialSaleOrder(models.Model):
     expected_gross_margin = fields.Float(string='Expected Gross Margin %', readonly=True)
     actual_gross_margin = fields.Float(string='Actual Gross Margin %', compute='_compute_actual_gross_margin',
                                        store=True)
+
+    allow_cost_rights = fields.Boolean(
+        string='Allow Cost Rights',
+        compute='_compute_allow_cost_rights',
+    )
+
+    @api.depends('state')
+    @api.depends_context('uid')
+    def _compute_allow_cost_rights(self):
+        allowed = bool(self.env.user.allow_cost_rights)
+        for rec in self:
+            rec.allow_cost_rights = allowed
 
     # Costing summary & totals from quotation
     total_selling_price = fields.Float(string='Total Selling Price (A)', readonly=True)
@@ -351,7 +376,6 @@ class CrmCommercialSaleOrder(models.Model):
             raise ValidationError(_("Sequence 'crm.commercial.sale.order' not found!"))
 
         step = getattr(sequence, 'number_increment', 1) or 1
-        prefix = "ORD-"
         loc = ""
         number = 1
 
@@ -414,15 +438,34 @@ class CrmCommercialSaleOrder(models.Model):
                 loc = date_range.location_code or loc
                 number = date_range.number_next_actual
                 date_range.sudo().write({'number_next_actual': number + step})
+            else:
+                number = sequence.number_next_actual
+                sequence.sudo().write({'number_next_actual': number + step})
 
         else:
             number = sequence.number_next_actual
             sequence.sudo().write({'number_next_actual': number + step})
 
-        if loc and loc.startswith(prefix):
-            loc = loc[len(prefix):]
+        raw_prefix = (sequence.prefix or "").strip()
+        prefix, suffix = sequence._get_prefix_suffix()
+        prefix = prefix or ""
+        suffix = suffix or ""
+        padding = sequence.padding
+        has_date_tokens = "%(" in raw_prefix or "%(" in (sequence.suffix or "")
+        include_loc = bool(date_range or getattr(sequence, 'use_location_wise', False))
+        loc_part = loc if include_loc else ""
+        if prefix and loc_part and loc_part.startswith(prefix):
+            loc_part = loc_part[len(prefix):]
+        date_part = (
+            ""
+            if (has_date_tokens or (not sequence.use_date_range and not getattr(sequence, 'use_location_wise', False)))
+            else f"{year_str}{month_str}"
+        )
 
-        seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+        def _format_seq(num):
+            return f"{prefix}{loc_part}{date_part}{str(num).zfill(padding)}{suffix}"
+
+        seq = _format_seq(number)
 
         while self.sudo().search([('name', '=', seq)], limit=1):
             number += step
@@ -430,7 +473,7 @@ class CrmCommercialSaleOrder(models.Model):
                 date_range.sudo().write({'number_next_actual': number + step})
             else:
                 sequence.sudo().write({'number_next_actual': number + step})
-            seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+            seq = _format_seq(number)
 
         return seq
 
@@ -543,6 +586,14 @@ class CrmCommercialSaleOrderLine(models.Model):
         string='Product Group',
         readonly=True
     )
+    sale_type_id = fields.Many2one(
+        'crm.commercial.sale.type',
+        string='Sale Type',
+        related='quotation_line_id.sale_type_id',
+        store=True,
+        readonly=True,
+    )
+    delivered_qty=fields.Integer(string="Delivered Qty")
     product_id = fields.Many2one('product.product', string='Product', required=True, index=True, readonly=True)
     qty = fields.Float(string='Ordered Qty', default=1.0, required=True, readonly=True)
 
@@ -604,30 +655,30 @@ class CrmCommercialDeliverySchedule(models.Model):
     _description = 'Delivery Schedule'
     _order = 'scheduled_date, id'
 
-    def _auto_init(self):
-        try:
-            self.env.cr.execute("""
-                DO $$
-                BEGIN
-                    IF EXISTS (
-                        SELECT 1 FROM pg_constraint
-                        WHERE conname = 'crm_commercial_delivery_schedule_region_id_fkey'
-                    ) THEN
-                        ALTER TABLE crm_commercial_delivery_schedule DROP CONSTRAINT crm_commercial_delivery_schedule_region_id_fkey;
-                    END IF;
-                    IF EXISTS (
-                        SELECT 1 FROM information_schema.tables
-                        WHERE table_name = 'res_region'
-                    ) THEN
-                        UPDATE crm_commercial_delivery_schedule
-                        SET region_id = NULL
-                        WHERE region_id IS NOT NULL AND region_id NOT IN (SELECT id FROM res_region);
-                    END IF;
-                END $$;
-            """)
-        except Exception:
-            pass
-        return super(CrmCommercialDeliverySchedule, self)._auto_init()
+    # def _auto_init(self):
+    #     try:
+    #         self.env.cr.execute("""
+    #             DO $$
+    #             BEGIN
+    #                 IF EXISTS (
+    #                     SELECT 1 FROM pg_constraint
+    #                     WHERE conname = 'crm_commercial_delivery_schedule_region_id_fkey'
+    #                 ) THEN
+    #                     ALTER TABLE crm_commercial_delivery_schedule DROP CONSTRAINT crm_commercial_delivery_schedule_region_id_fkey;
+    #                 END IF;
+    #                 IF EXISTS (
+    #                     SELECT 1 FROM information_schema.tables
+    #                     WHERE table_name = 'res_region'
+    #                 ) THEN
+    #                     UPDATE crm_commercial_delivery_schedule
+    #                     SET region_id = NULL
+    #                     WHERE region_id IS NOT NULL AND region_id NOT IN (SELECT id FROM res_region);
+    #                 END IF;
+    #             END $$;
+    #         """)
+    #     except Exception:
+    #         pass
+    #     return super(CrmCommercialDeliverySchedule, self)._auto_init()
 
     order_id = fields.Many2one('crm.commercial.sale.order', string='Order', ondelete='cascade', index=True)
     order_line_id = fields.Many2one('crm.commercial.sale.order.line', string='Order Item', ondelete='cascade',

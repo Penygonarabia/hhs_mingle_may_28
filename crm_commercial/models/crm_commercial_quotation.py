@@ -8,7 +8,6 @@ import re
 import logging
 from odoo.exceptions import UserError, ValidationError
 
-
 APPROVAL_SUMMARY = 'Quotation approval required'
 QUOTATION_LOCKED_STATES = (
     "confirmed",
@@ -21,6 +20,7 @@ QUOTATION_LOCKED_STATES = (
 QUOTATION_LOCKED_STATES_EXPR = (
     "('confirmed', 'partially_delivered', 'delivered', 'closed', 'cancelled', 'expired')"
 )
+
 
 class CrmCommercialQuotation(models.Model):
     _name = "crm.commercial.quotation"
@@ -40,6 +40,10 @@ class CrmCommercialQuotation(models.Model):
     parent_quotation_id = fields.Many2one(
         "crm.commercial.quotation", string="Parent Quotation", readonly=True
     )
+    # 20261222
+    export = fields.Char(string="Export")
+    export_date = fields.Date(string="Export Date")
+    customer_order = fields.Char(string="Customer Order")
 
     # date oct 9 2026
     lead_id = fields.Many2one(
@@ -77,6 +81,7 @@ class CrmCommercialQuotation(models.Model):
             )
 
         # 20261121 Gokul Region
+
     @api.model
     def _get_user_region_city_domain(self):
         if self.env.su or self.env.context.get("ignore_region_filter"):
@@ -87,22 +92,46 @@ class CrmCommercialQuotation(models.Model):
             dom.append(("region_id", "=", user.crm_commercial_region_id.id))
         if user.crm_commercial_city_id:
             dom.append(("city_id", "=", user.crm_commercial_city_id.id))
-        is_manager = user.has_group("crm_commercial.group_crm_commercial_manager") or user.has_group("base.group_system")
-        if dom and not is_manager:
-            dom = expression.AND([
-                dom,
-                [
-                    "|", "|", "|", "|", "|", "|",
+        if self.env.context.get("only_my_approvals") and not self.env.su:
+            waiting_recs = self.with_context(only_my_approvals=False).search([
+                ("state", "=", "waiting"),
+                "|",
+                ("user_ids", "in", [user.id]),
+                ("group_ids", "in", user.groups_id.ids),
+            ])
+            my_ids = waiting_recs.filtered("is_approval_reject_button").ids
+            my_waiting_dom = [("id", "in", my_ids)]
+            return expression.AND([dom, my_waiting_dom]) if dom else my_waiting_dom
+        if user._is_in_crm_approvals(self._get_quotation_approvals()):
+            return dom
+        approval_dom = [
+            "|",
+            "&",
+            ("state", "=", "waiting"),
+            "|",
+            ("user_ids", "in", [user.id]),
+            ("group_ids", "in", user.groups_id.ids),
+            "|",
+            ("approved_user_ids", "in", [user.id]),
+            ("rejected_user_id", "=", user.id),
+        ]
+        scope_dom = []
+        if user.is_salesman:
+            salesman_dom = [("partner_id.user_id", "=", user.id)]
+            scope_dom = expression.OR([salesman_dom, approval_dom])
+        else:
+            is_manager = user.has_group("crm_commercial.group_crm_commercial_manager") or user.has_group("base.group_system")
+            if not is_manager:
+                user_dom = [
+                    "|", "|",
                     ("assigned_id", "=", user.id),
                     ("assigned_id.reporting_manager_id", "=", user.id),
                     ("create_uid", "=", user.id),
-                    ("user_ids", "in", [user.id]),
-                    ("group_ids", "in", user.groups_id.ids),
-                    ("rejected_user_id", "=", user.id),
-                    ("approved_user_ids", "in", [user.id]),
-                ],
-            ])
-        return dom
+                ]
+                scope_dom = expression.OR([user_dom, approval_dom])
+        if dom and scope_dom:
+            return expression.AND([dom, scope_dom])
+        return dom or scope_dom
 
     @api.model
     def _search(self, domain, offset=0, limit=None, order=None):
@@ -138,7 +167,7 @@ class CrmCommercialQuotation(models.Model):
         for record in self:
             if record.state in QUOTATION_LOCKED_STATES:
                 record.is_warehouse_readonly = True
-            elif record.state == "draft" and record.name == "New":
+            elif record.state == "draft" or record.name == "New":
                 record.is_warehouse_readonly = False
             else:
                 record.is_warehouse_readonly = not allow_edit
@@ -221,7 +250,8 @@ class CrmCommercialQuotation(models.Model):
             return self.env.user.default_work_center_id[0]
         return False
 
-    @api.depends("city_id", "city_id.def_work_center_id", "lead_id", "lead_id.work_center_id", "warehouse_id", "partner_id")
+    @api.depends("city_id", "city_id.def_work_center_id", "lead_id", "lead_id.work_center_id", "warehouse_id",
+                 "partner_id")
     def _compute_work_center_id(self):
         for rec in self:
             city_wc = rec._get_city_work_center(rec.city_id)
@@ -270,17 +300,17 @@ class CrmCommercialQuotation(models.Model):
                 else:
                     node.set("domain", "[]")
             attachment_readonly = (
-                "state in ('approved', 'confirmed', 'partially_delivered', "
+                "state in ('partially_delivered', "
                 "'delivered', 'closed', 'cancelled', 'expired')"
             )
             for node in doc.xpath("//page[@name='attachments_tab']//field"):
                 if node.get("name") in (
-                    "attachment_cr",
-                    "attachment_vat",
-                    "attachment_national_address",
-                    "attachment_company_rep",
-                    "additional_documents_description",
-                    "additional_document_attachment_ids",
+                        "attachment_cr",
+                        "attachment_vat",
+                        "attachment_national_address",
+                        "attachment_company_rep",
+                        "additional_documents_description",
+                        "additional_document_attachment_ids",
                 ):
                     node.set("readonly", attachment_readonly)
             for node in doc.xpath("//field[@name='project_name']"):
@@ -289,6 +319,14 @@ class CrmCommercialQuotation(models.Model):
                 node.set("invisible", "is_warehouse_readonly")
             for node in doc.xpath("//field[@name='line_ids']"):
                 node.set("readonly", f"state in {QUOTATION_LOCKED_STATES_EXPR}")
+                if not node.get("context"):
+                    node.set("context", "{'default_capacity': capacity}")
+                parent = node.getparent()
+                if parent is not None and not doc.xpath("//sheet/group//field[@name='capacity']"):
+                    parent.insert(
+                        list(parent).index(node),
+                        etree.Element("field", name="capacity", widget="many2many_tags", invisible="1"),
+                    )
             for node in doc.xpath("//field[@name='line_ids']/tree"):
                 if node.get("delete") == "state == 'draft'":
                     node.attrib.pop("delete")
@@ -299,6 +337,9 @@ class CrmCommercialQuotation(models.Model):
                 fname = node.get("name")
                 if fname == "product_group_id":
                     node.set("readonly", "is_warehouse_readonly")
+                if fname == "capacity":
+                    node.set("widget", "many2many_tags")
+                    node.set("options", "{'no_create': True, 'no_edit': True, 'no_open': True}")
                 if fname in ("name", "sale_price", "discount_percent"):
                     node.set("force_save", "1")
             costing_ro_fields = {
@@ -308,6 +349,8 @@ class CrmCommercialQuotation(models.Model):
                 "additional_discount_percent",
                 "promotion_percent",
             }
+            for node in doc.xpath("//page[@name='costing_tab']"):
+                node.set("invisible", "not allow_cost_rights")
             for node in doc.xpath("//page[@name='costing_tab']//field"):
                 fname = node.get("name")
                 if fname in costing_ro_fields:
@@ -321,9 +364,24 @@ class CrmCommercialQuotation(models.Model):
             for tab_field in ("settings_tab", "reason_for_loss_project_tab"):
                 for node in doc.xpath(f"//field[@name='{tab_field}']"):
                     node.set("readonly", "is_warehouse_readonly")
+            for node in doc.xpath("//field[@name='quotation_type_code']"):
+                parent = node.getparent()
+                if parent is not None:
+                    idx = list(parent).index(node) + 1
+                    for fname in ("show_lead_id", "show_partner_id", "is_direct_quotation_type"):
+                        if not doc.xpath(f"//field[@name='{fname}']"):
+                            parent.insert(idx, etree.Element("field", name=fname, invisible="1"))
+                            idx += 1
+            for node in doc.xpath("//field[@name='lead_id']"):
+                node.set("invisible", "not show_lead_id")
+            for node in doc.xpath("//field[@name='partner_id']"):
+                node.set("invisible", "not show_partner_id")
+                node.set("force_save", "1")
+            for req_field in ("project_status_id", "project_detail_status_id", "consultant_id"):
+                for node in doc.xpath(f"//field[@name='{req_field}']"):
+                    node.set("required", "1")
             res["arch"] = etree.tostring(doc, encoding="unicode")
         return res
-
 
     @api.model
     def default_get(self, fields_list):
@@ -347,9 +405,35 @@ class CrmCommercialQuotation(models.Model):
         if "region_id" in fields_list and not res.get("region_id"):
             if self.env.user.crm_commercial_region_id:
                 res["region_id"] = self.env.user.crm_commercial_region_id.id
+        if "allow_cost_rights" in fields_list:
+            res["allow_cost_rights"] = bool(self.env.user.allow_cost_rights)
+        company_id = res.get("company_id")
+        company = self.env["res.company"].browse(company_id) if company_id else self.env.company
+        if not company.dynamic_approval and res.get("warehouse_id"):
+            wh = self.env["stock.warehouse"].browse(res["warehouse_id"])
+            if wh.company_id and wh.company_id.dynamic_approval:
+                company = wh.company_id
+        if not company.dynamic_approval and self.env.company.dynamic_approval:
+            company = self.env.company
+        if company.dynamic_approval:
+            approvals = self._get_quotation_approvals()
+            if approvals:
+                if "suggested_ids" in fields_list and not res.get("suggested_ids"):
+                    res["suggested_ids"] = [(6, 0, approvals.ids)]
+                if "quotation_approval_ids" in fields_list and not res.get("quotation_approval_ids"):
+                    res["quotation_approval_ids"] = [(6, 0, approvals.ids)]
+                if "quotation_approval_id" in fields_list and not res.get("quotation_approval_id"):
+                    res["quotation_approval_id"] = approvals[0].id
         return res
 
-    capacity = fields.Char(string="Capacity")
+    # capacity = fields.Char(string="Capacity")
+    capacity = fields.Many2many(
+        "crm.commercial.capacity",
+        "crm_commercial_quotation_capacity_rel",
+        "quotation_id",
+        "capacity_id",
+        string="Capacity",
+    )
     allow_cost_rights = fields.Boolean(
         string="Allow Cost Rights",
         compute="_compute_allow_cost_rights",
@@ -361,8 +445,6 @@ class CrmCommercialQuotation(models.Model):
         allowed = self.env.user.allow_cost_rights
         for rec in self:
             rec.allow_cost_rights = allowed
-
-
 
     category_id = fields.Many2one(
         "product.category",
@@ -575,6 +657,14 @@ class CrmCommercialQuotation(models.Model):
 
     @api.onchange("phone", "email")
     def _onchange_phone_email(self):
+        if self.lead_id or (
+            self.partner_id
+            and (
+                (self.phone and self.phone.strip() in ((self.partner_id.phone or "").strip(), (self.partner_id.mobile or "").strip()))
+                or (self.email and self.email.strip() == (self.partner_id.email or "").strip())
+            )
+        ):
+            return
         if not self.phone and not self.email:
             return
 
@@ -592,10 +682,12 @@ class CrmCommercialQuotation(models.Model):
         if partner:
             self.partner_id = partner
             self.to_name = partner.name
+            self.company_name = partner.company_name or (partner.name if partner.is_company else False)
 
             # Contact details
             self.email = partner.email or ""
-            self.phone = partner.phone or partner.mobile or ""
+            self.phone = partner.phone or False
+            self.phone_number = partner.mobile or False
 
             # Address
             self.street = partner.street or ""
@@ -646,23 +738,81 @@ class CrmCommercialQuotation(models.Model):
             }
 
     quotation_type_id = fields.Many2one(
-        "crm.commercial.quotation.type", string="Quotation Type", index=True,required=True,
+        "crm.commercial.quotation.type", string="Quotation Type", index=True, required=True,
     )
+    commercial_registration_number=fields.Char(string="CR Number")
+
     # date oct 9 2026
     quotation_type_code = fields.Char(
         related="quotation_type_id.code",
         string="Quotation Type Code",
     )
+    is_direct_quotation_type = fields.Boolean(
+        compute="_compute_quotation_type_visibility",
+    )
+    show_lead_id = fields.Boolean(
+        compute="_compute_quotation_type_visibility",
+    )
+    show_partner_id = fields.Boolean(
+        compute="_compute_quotation_type_visibility",
+    )
+
+    @api.depends("quotation_type_id", "quotation_type_id.name", "quotation_type_id.code", "lead_id")
+    def _compute_quotation_type_visibility(self):
+        for rec in self:
+            qtype = rec.quotation_type_id
+            if not qtype:
+                rec.show_lead_id = False
+                rec.show_partner_id = False
+                rec.is_direct_quotation_type = False
+                continue
+            name_l = (qtype.name or "").strip().lower()
+            code_l = (qtype.code or "").strip().lower()
+            is_direct = "direct" in name_l or "direct" in code_l or code_l == "02"
+            is_lead = "lead" in name_l or "lead" in code_l or code_l == "01"
+            if is_direct and not is_lead:
+                rec.show_lead_id = False
+                rec.show_partner_id = True
+                rec.is_direct_quotation_type = True
+            elif is_lead and not is_direct:
+                rec.show_lead_id = True
+                rec.show_partner_id = False
+                rec.is_direct_quotation_type = False
+            else:
+                rec.show_lead_id = True
+                rec.show_partner_id = True
+                rec.is_direct_quotation_type = False
 
     @api.onchange("lead_id")
     def _onchange_lead_id(self):
         if self.lead_id:
             lead = self.lead_id
+            partner = lead.partner_id or lead.existing_partner_id
             self.lead_no = lead.lead_no
-            self.partner_id = lead.partner_id
-            self.to_name = lead.partner_id.name
-            self.email = lead.email
-            self.phone = lead.phone
+            self.partner_id = partner
+            self.company_name = (
+                lead.company_name
+                or (partner.company_name if partner and partner.company_name else False)
+                or (partner.name if partner and partner.is_company else False)
+            )
+            self.to_name = (
+                (lead.custom_partner or "").strip()
+                or (partner.name if partner else False)
+                or lead.company_name
+                or False
+            )
+            self.commercial_registration_number = lead.commercial_registration_number
+            self.email = lead.email or (partner.email if partner else False)
+            self.phone = (
+                lead.phone
+                or (partner.mobile if partner else False)
+                or (partner.phone if partner else False)
+            )
+            self.phone_number = (
+                lead.phone_number
+                or (partner.phone if partner else False)
+                or (partner.mobile if partner else False)
+            )
             self.street = lead.street
             self.street2 = lead.street2
             self.city_id = lead.city_id
@@ -688,6 +838,7 @@ class CrmCommercialQuotation(models.Model):
             self.project_name = lead.name
             self.tag_ids = lead.tag_ids
             self.expected_confirmation_date = lead.expected_confirmation_date
+            self.capacity = [(6, 0, lead.capacity.ids)] if lead.capacity else [(5, 0, 0)]
             if lead.product_group_id:
                 self.category_id = lead.product_group_id
             if lead.product_category_ids:
@@ -696,9 +847,12 @@ class CrmCommercialQuotation(models.Model):
         else:
             self.lead_no = False
             self.partner_id = False
+            self.company_name = False
             self.to_name = False
+            self.commercial_registration_number = False
             self.email = False
             self.phone = False
+            self.phone_number = False
             self.street = False
             self.street2 = False
             self.city_id = False
@@ -714,20 +868,28 @@ class CrmCommercialQuotation(models.Model):
             self.project_category_id = False
             self.project_name = False
             self.expected_confirmation_date = False
+            self.capacity = [(5, 0, 0)]
             self.tag_ids = [(5, 0, 0)]
+
 
     @api.onchange("partner_id")
     def _onchange_partner_id(self):
         if self.partner_id:
             partner = self.partner_id
 
-            if self.to_name != partner.name:
+            if (not self.lead_id or not self.to_name) and self.to_name != partner.name:
                 self.to_name = partner.name
-            if self.email != (partner.email or False):
+            new_company_name = partner.company_name or (partner.name if partner.is_company else False)
+            if (not self.lead_id or not self.company_name) and self.company_name != new_company_name:
+                self.company_name = new_company_name
+            if (not self.lead_id or not self.email) and self.email != (partner.email or False):
                 self.email = partner.email or False
-            new_phone = partner.phone or partner.mobile or False
-            if self.phone != new_phone:
+            new_phone = partner.phone or False
+            if (not self.lead_id or not self.phone) and self.phone != new_phone:
                 self.phone = new_phone
+            new_phone_number = partner.mobile or False
+            if (not self.lead_id or not self.phone_number) and self.phone_number != new_phone_number:
+                self.phone_number = new_phone_number
             if self.street != (partner.street or False):
                 self.street = partner.street or False
             if self.street2 != (partner.street2 or False):
@@ -745,10 +907,14 @@ class CrmCommercialQuotation(models.Model):
         else:
             if self.to_name:
                 self.to_name = False
+            if self.company_name:
+                self.company_name = False
             if self.email:
                 self.email = False
             if self.phone:
                 self.phone = False
+            if self.phone_number:
+                self.phone_number = False
             if self.street:
                 self.street = False
             if self.street2:
@@ -796,9 +962,12 @@ class CrmCommercialQuotation(models.Model):
         self.lead_no = False
         self.partner_id = False
 
+        self.company_name = False
         self.to_name = False
+        self.commercial_registration_number = False
         self.email = False
         self.phone = False
+        self.phone_number = False
 
         self.street = False
         self.street2 = False
@@ -819,6 +988,7 @@ class CrmCommercialQuotation(models.Model):
         self.category_id = self._default_category_id()
         self.product_category_ids = [(5, 0, 0)]
         self.expected_confirmation_date = False
+        self.capacity = [(5, 0, 0)]
         self.tag_ids = [(5, 0, 0)]
 
     @api.onchange("category_id")
@@ -862,8 +1032,8 @@ class CrmCommercialQuotation(models.Model):
             ("sub_partner_type", "in", ["crm_lead", "project"]),
         ]
         if (
-            self.env["res.config.settings"]._is_customer_restricted_by_salesman()
-            and self.env.user.is_salesman
+                self.env["res.config.settings"]._is_customer_restricted_by_salesman()
+                and self.env.user.is_salesman
         ):
             domain.append(("user_id", "=", self.env.user.id))
         return domain
@@ -880,15 +1050,15 @@ class CrmCommercialQuotation(models.Model):
     )
     to_name = fields.Char(string="Attention To", required=True)
     email = fields.Char(string="Email", required=True)
-    phone = fields.Char(string="Mobile number", required=True)
+    phone = fields.Char(string="Mobile number")
     company_name = fields.Char(string="Company Name")
-    phone_number = fields.Char(string="Phone Number")
+    phone_number = fields.Char(string="Phone Number",required=True)
 
     def _default_country_id(self):
         return (
-            self.env.ref("base.sa", raise_if_not_found=False)
-            or self.env["res.country"].search([("code", "=", "SA")], limit=1)
-            or self.env.company.country_id
+                self.env.ref("base.sa", raise_if_not_found=False)
+                or self.env["res.country"].search([("code", "=", "SA")], limit=1)
+                or self.env.company.country_id
         )
 
     # Address Fields
@@ -918,7 +1088,7 @@ class CrmCommercialQuotation(models.Model):
     )
     # region_id = fields.Many2one("res.region", string="Region", required=True)
     country_id = fields.Many2one(
-        "res.country", string="Country", default=_default_country_id
+        "res.country", string="Country", default=_default_country_id, required=True
     )
     region_id = fields.Many2one(
         "res.region",
@@ -935,21 +1105,21 @@ class CrmCommercialQuotation(models.Model):
     @api.onchange("region_id")
     def _onchange_region_id(self):
         if (
-            self.region_id
-            and self.city_id
-            and self.city_id.region_id
-            and self.city_id.region_id != self.region_id
+                self.region_id
+                and self.city_id
+                and self.city_id.region_id
+                and self.city_id.region_id != self.region_id
         ):
             self.city_id = False
             self.city = False
             self.district = False
             self.state_id = False
         elif (
-            self.region_id
-            and self.district
-            and self.district.city_id
-            and self.district.city_id.region_id
-            and self.district.city_id.region_id != self.region_id
+                self.region_id
+                and self.district
+                and self.district.city_id
+                and self.district.city_id.region_id
+                and self.district.city_id.region_id != self.region_id
         ):
             self.district = False
 
@@ -1031,6 +1201,14 @@ class CrmCommercialQuotation(models.Model):
     quotation_approval_id = fields.Many2one(
         'approval.approval', string='Approval Level', copy=False,
         compute='_compute_quotation_approval_id', store=True, readonly=False)
+    quotation_approval_ids = fields.Many2many(
+        'approval.approval',
+        'crm_quotation_approval_rel',
+        'quotation_id',
+        'approval_id',
+        string='Approval Levels',
+        copy=False,
+    )
     approval_required = fields.Boolean(compute='_compute_approval_required')
 
     user_ids = fields.Many2many('res.users', 'crm_quot_waiting_user_rel', 'quotation_id', 'user_id',
@@ -1044,6 +1222,11 @@ class CrmCommercialQuotation(models.Model):
     approved_line_ids = fields.One2many('crm.commercial.quotation.approved', 'quotation_id',
                                         string='Approval Details', copy=False)
     is_approval_reject_button = fields.Boolean(compute='_compute_is_approval_reject_button')
+    current_approval_state = fields.Boolean('Current approval state', copy=False)
+    all_level_approved = fields.Boolean(
+        'All Level Approved', default=False, compute='_compute_all_level_approved'
+    )
+    is_display = fields.Boolean('Is Display', default=False, compute='_compute_is_approval_reject_button')
     can_confirm_order = fields.Boolean(compute='_compute_can_confirm_order')
 
     is_rejected = fields.Boolean(copy=False)
@@ -1101,7 +1284,7 @@ class CrmCommercialQuotation(models.Model):
                 if conf.model_id and (
                         conf.model_id.model == 'crm.commercial.quotation' or conf.model_id.name == 'CRM Commercial Quotation'):
                     approvals |= conf.approval_ids
-        return approvals
+        return approvals.sorted(key=lambda l: (l.minimum_amount or 0.0, l.id))
 
     @api.depends('company_id', 'warehouse_id')
     @api.depends_context('company')
@@ -1109,28 +1292,34 @@ class CrmCommercialQuotation(models.Model):
         for rec in self:
             rec.is_approval = bool(rec._get_approval_company().dynamic_approval)
 
-    @api.depends('company_id', 'warehouse_id')
+    @api.depends('company_id', 'warehouse_id', 'is_approval', 'state')
     @api.depends_context('company')
     def _compute_suggested_ids(self):
         approvals = self._get_quotation_approvals()
         for rec in self:
             rec.suggested_ids = approvals if rec.is_approval else False
+            if rec.is_approval and approvals and rec.state == 'draft':
+                if not rec.quotation_approval_ids:
+                    rec.quotation_approval_ids = approvals
+                if not rec.quotation_approval_id:
+                    rec.quotation_approval_id = approvals[0]
 
-    @api.depends('total_amount', 'total_vat', 'company_id', 'warehouse_id', 'line_ids.sale_price', 'line_ids.qty',
-                 'line_ids.discount_percent', 'line_ids.vat_percent')
+    @api.depends('company_id', 'warehouse_id', 'suggested_ids', 'quotation_approval_ids')
     def _compute_quotation_approval_id(self):
         for rec in self:
             company = rec._get_approval_company()
             if not company.dynamic_approval:
                 rec.quotation_approval_id = False
                 continue
-            amount = rec._get_approval_amount()
-            approvals = rec.suggested_ids or self._get_quotation_approvals()
-            levels = approvals.filtered(lambda a: a.minimum_amount <= amount)
-            rec.quotation_approval_id = levels.sorted('minimum_amount', reverse=True)[:1] or False
+            approvals = rec.quotation_approval_ids or rec.suggested_ids or self._get_quotation_approvals()
+            rec.quotation_approval_id = approvals[:1] or False
 
-
-
+    @api.depends('approved_line_ids', 'approved_line_ids.state')
+    def _compute_all_level_approved(self):
+        for rec in self:
+            rec.all_level_approved = bool(
+                rec.approved_line_ids and all(rec.approved_line_ids.mapped('state'))
+            )
 
     def _is_quotation_approval_required(self):
         self.ensure_one()
@@ -1139,30 +1328,101 @@ class CrmCommercialQuotation(models.Model):
             return False
         if self.assigned_id and self.assigned_id.quotation_auto_approval:
             return False
-        amount = self._get_approval_amount()
-        approvals = self._get_quotation_approvals()
-        matching_levels = approvals.filtered(lambda a: a.minimum_amount <= amount)
-        return bool(matching_levels)
+        approvals = (
+                self.quotation_approval_ids
+                or self.suggested_ids
+                or self._get_quotation_approvals()
+                or self.quotation_approval_id
+        )
+        return bool(approvals)
 
-    @api.depends('quotation_approval_id', 'is_approval', 'assigned_id.quotation_auto_approval', 'total_amount',
-                 'total_vat', 'company_id', 'warehouse_id', 'line_ids', 'line_ids.sale_price', 'line_ids.qty',
-                 'line_ids.discount_percent', 'line_ids.vat_percent')
+    @api.depends('quotation_approval_id', 'quotation_approval_ids', 'suggested_ids',
+                 'is_approval', 'assigned_id.quotation_auto_approval', 'company_id', 'warehouse_id')
     def _compute_approval_required(self):
         for rec in self:
             rec.approval_required = rec._is_quotation_approval_required()
 
-    @api.depends('user_ids', 'group_ids', 'state')
+    @api.depends(
+        'user_ids', 'group_ids', 'state',
+        'current_waiting_approval_line_id',
+        'current_waiting_approval_line_id.state',
+        'current_waiting_approval_line_id.approved_user_ids',
+        'current_waiting_approval_line_id.user_sequence_ids',
+        'current_waiting_approval_line_id.user_sequence_ids.sequence',
+    )
+    @api.depends_context('uid')
     @api.depends_context('uid')
     def _compute_is_approval_reject_button(self):
         user = self.env.user
         for rec in self:
             allowed = False
             if rec.state == 'waiting':
-                if rec.user_ids and user in rec.user_ids:
-                    allowed = True
-                elif rec.group_ids and bool(set(rec.group_ids.ids) & set(user.groups_id.ids)):
-                    allowed = True
+                current_line = rec.current_waiting_approval_line_id
+                if current_line and not current_line.state:
+                    if current_line.user_ids:
+                        already_approved_ids = current_line.approved_user_ids.ids
+                        ordered_users = rec._get_ordered_level_users(current_line)
+                        next_user = next(
+                            (u for u in ordered_users if u.id not in already_approved_ids),
+                            None,
+                        )
+                        if next_user and next_user.id == user.id:
+                            allowed = True
+                    elif current_line.group_ids:
+                        if (
+                                bool(set(current_line.group_ids.ids) & set(user.groups_id.ids))
+                                and user not in current_line.approved_user_ids
+                        ):
+                            allowed = True
+                else:
+                    if rec.user_ids and user in rec.user_ids:
+                        allowed = True
+                    elif rec.group_ids and bool(set(rec.group_ids.ids) & set(user.groups_id.ids)):
+                        allowed = True
             rec.is_approval_reject_button = allowed
+            rec.is_display = allowed
+
+    def _get_ordered_level_users(self, approved_line):
+        """Return ordered list of res.users for a user-based approval level.
+        Uses 3-tier fallback:
+        1. Runtime sequence copied at submission
+        2. Template line user sequence
+        3. Alphabetical order by user name
+        """
+        self.ensure_one()
+        if approved_line.user_sequence_ids:
+            return [s.user_id for s in approved_line.user_sequence_ids.sorted('sequence')]
+
+        template = approved_line.quotation_approval_id or self.quotation_approval_id
+        template_line = (
+            template.approval_line_ids.filtered(
+                lambda l: l.level == approved_line.approval_level
+            )[:1]
+            if template
+            else None
+        )
+        if template_line and template_line.user_sequence_ids:
+            return [s.user_id for s in template_line.user_sequence_ids.sorted('sequence')]
+
+        return sorted(approved_line.user_ids, key=lambda u: u.name or '')
+
+    def _prepare_approved_line(self, line):
+        """Copy approval line template into a crm.commercial.quotation.approved row,
+        preserving the admin-defined user sequence order.
+        """
+        if not line:
+            return {}
+        user_sequence_vals = [
+            (0, 0, {'user_id': s.user_id.id, 'sequence': s.sequence})
+            for s in line.user_sequence_ids.sorted('sequence')
+        ]
+        return {
+            'approval_level': line.level,
+            'quotation_approval_id': line.approval_id.id if line.approval_id else False,
+            'user_ids': line.user_ids.ids if line.user_ids else [],
+            'group_ids': line.group_ids.ids if line.group_ids else [],
+            'user_sequence_ids': user_sequence_vals,
+        }
 
     @api.depends('state', 'create_uid', 'approval_required')
     @api.depends_context('uid')
@@ -1171,16 +1431,33 @@ class CrmCommercialQuotation(models.Model):
         for rec in self:
             is_creator = bool(rec.create_uid) and rec.create_uid.id == current_uid
             can_confirm_state = (
-                rec.state == 'approved'
-                or (rec.state == 'draft' and not rec.approval_required)
+                    rec.state == 'approved'
+                    or (rec.state == 'draft' and not rec.approval_required)
             )
             rec.can_confirm_order = is_creator and can_confirm_state
 
-    @api.onchange('quotation_approval_id')
+    @api.onchange('quotation_approval_id', 'quotation_approval_ids')
     def _onchange_quotation_approval_id(self):
-        if self.quotation_approval_id and self.quotation_approval_id.minimum_amount > self._get_approval_amount():
-            return {'warning': {'title': _('Warning'),
-                                'message': _('Selected approval is not proper as per your quotation!')}}
+        if self.suggested_ids:
+            allowed_ids = {
+                r._origin.id or r.id
+                for r in self.suggested_ids
+                if (r._origin.id or isinstance(r.id, int))
+            }
+            if self.quotation_approval_id:
+                selected_id = self.quotation_approval_id._origin.id or self.quotation_approval_id.id
+                if isinstance(selected_id, int) and selected_id not in allowed_ids:
+                    return {'warning': {'title': _('Warning'),
+                                        'message': _('Selected Approval is not proper as per your configuration!')}}
+            if self.quotation_approval_ids:
+                selected_ids = {
+                    r._origin.id or r.id
+                    for r in self.quotation_approval_ids
+                    if (r._origin.id or isinstance(r.id, int))
+                }
+                if not selected_ids.issubset(allowed_ids):
+                    return {'warning': {'title': _('Warning'),
+                                        'message': _('Selected Approval is not proper as per your configuration!')}}
 
     def _clear_approval_activities(self):
         for rec in self:
@@ -1192,11 +1469,31 @@ class CrmCommercialQuotation(models.Model):
     def _notify_approvers(self):
         self.ensure_one()
         self._clear_approval_activities()
-        users = self.user_ids
-        if not users and self.group_ids:
-            group_ids_set = set(self.group_ids.ids)
-            users = self.group_ids[0].users.filtered(
-                lambda u: u.active and bool(group_ids_set & set(u.groups_id.ids)))
+        current_line = self.current_waiting_approval_line_id
+        users = self.env['res.users']
+        if current_line and not current_line.state:
+            if current_line.user_ids:
+                already_approved_ids = current_line.approved_user_ids.ids
+                ordered_users = self._get_ordered_level_users(current_line)
+                next_user = next(
+                    (u for u in ordered_users if u.id not in already_approved_ids),
+                    None,
+                )
+                if next_user:
+                    users = next_user
+            elif current_line.group_ids:
+                group_ids_set = set(current_line.group_ids.ids)
+                users = current_line.group_ids[0].users.filtered(
+                    lambda u: u.active and bool(group_ids_set & set(u.groups_id.ids))
+                              and u not in current_line.approved_user_ids
+                )
+        else:
+            users = self.user_ids
+            if not users and self.group_ids:
+                group_ids_set = set(self.group_ids.ids)
+                users = self.group_ids[0].users.filtered(
+                    lambda u: u.active and bool(group_ids_set & set(u.groups_id.ids))
+                )
         for user in users:
             try:
                 self.activity_schedule(
@@ -1219,88 +1516,40 @@ class CrmCommercialQuotation(models.Model):
                 raise ValidationError(_('Please add at least one product line.'))
             if not rec._is_quotation_approval_required():
                 raise UserError(_('This quotation does not need approval.'))
-            approval = rec.quotation_approval_id
-            if not approval:
-                approvals = rec._get_quotation_approvals()
-                amount = rec._get_approval_amount()
-                levels = approvals.filtered(lambda a: a.minimum_amount <= amount)
-                approval = levels.sorted('minimum_amount', reverse=True)[:1]
-            if not approval or not approval.approval_line_ids:
+            approvals = (
+                    rec.quotation_approval_ids
+                    or rec.suggested_ids
+                    or rec.quotation_approval_id
+                    or rec._get_quotation_approvals()
+            )
+            if not approvals:
                 raise ValidationError(_('No approval level found!'))
+            ordered_approvals = approvals.sorted(key=lambda a: (a.minimum_amount or 0.0, a.id))
             rec.approved_line_ids.unlink()
 
             approval_lines_vals = []
-            for line in approval.approval_line_ids.sorted('level'):
-                if line.group_approve == 'user':
-                    if line.user_sequence_ids:
-                        for s_idx, s in enumerate(line.user_sequence_ids.sorted('sequence'), start=1):
-                            approval_lines_vals.append((0, 0, {
-                                'approval_level': line.level,
-                                'sequence': s_idx,
-                                'user_ids': [(6, 0, [s.user_id.id])],
-                                'group_ids': [(5, 0, 0)],
-                            }))
-                    elif line.user_ids:
-                        for seq_idx, u in enumerate(line.user_ids, start=1):
-                            approval_lines_vals.append((0, 0, {
-                                'approval_level': line.level,
-                                'sequence': seq_idx,
-                                'user_ids': [(6, 0, [u.id])],
-                                'group_ids': [(5, 0, 0)],
-                            }))
-                    else:
-                        approval_lines_vals.append((0, 0, {
-                            'approval_level': line.level,
-                            'sequence': 1,
-                            'user_ids': [(5, 0, 0)],
-                            'group_ids': [(5, 0, 0)],
-                        }))
-                elif line.group_approve == 'group':
-                    approval_lines_vals.append((0, 0, {
-                        'approval_level': line.level,
-                        'sequence': 1,
-                        'user_ids': [(5, 0, 0)],
-                        'group_ids': [(6, 0, line.group_ids.ids)],
-                    }))
-                else:
-                    if line.user_sequence_ids:
-                        for s_idx, s in enumerate(line.user_sequence_ids.sorted('sequence'), start=1):
-                            approval_lines_vals.append((0, 0, {
-                                'approval_level': line.level,
-                                'sequence': s_idx,
-                                'user_ids': [(6, 0, [s.user_id.id])],
-                                'group_ids': [(5, 0, 0)],
-                            }))
-                    elif line.user_ids:
-                        for seq_idx, u in enumerate(line.user_ids, start=1):
-                            approval_lines_vals.append((0, 0, {
-                                'approval_level': line.level,
-                                'sequence': seq_idx,
-                                'user_ids': [(6, 0, [u.id])],
-                                'group_ids': [(5, 0, 0)],
-                            }))
-                    elif line.group_ids:
-                        approval_lines_vals.append((0, 0, {
-                            'approval_level': line.level,
-                            'sequence': 1,
-                            'user_ids': [(5, 0, 0)],
-                            'group_ids': [(6, 0, line.group_ids.ids)],
-                        }))
-                    else:
-                        approval_lines_vals.append((0, 0, {
-                            'approval_level': line.level,
-                            'sequence': 1,
-                            'user_ids': [(5, 0, 0)],
-                            'group_ids': [(5, 0, 0)],
-                        }))
+            seq_level = 1
+            for approval_tmpl in ordered_approvals:
+                for line in approval_tmpl.approval_line_ids.sorted('level'):
+                    line_vals = rec._prepare_approved_line(line)
+                    line_vals['approval_level'] = seq_level
+                    approval_lines_vals.append((0, 0, line_vals))
+                    seq_level += 1
+            if not approval_lines_vals:
+                raise ValidationError(_('No approval level found!'))
 
             rec.with_context(approval_flow=True).write({
-                'quotation_approval_id': approval.id,
+                'quotation_approval_ids': [(6, 0, ordered_approvals.ids)],
+                'quotation_approval_id': ordered_approvals[0].id,
                 'approved_line_ids': approval_lines_vals,
                 'approved_user_ids': [(5, 0, 0)],
                 'is_rejected': False,
+                'current_approval_state': False,
             })
-            rec._log_audit('Sent for Approval', _('Approval level: %s') % approval.display_name)
+            rec._log_audit(
+                'Sent for Approval',
+                _('Approval levels: %s') % ', '.join(ordered_approvals.mapped('display_name')),
+            )
             rec._goto_next_approval_level()
         return True
 
@@ -1311,8 +1560,14 @@ class CrmCommercialQuotation(models.Model):
             lambda l: (l.approval_level, l.sequence, l.id)
         )
         if not pending:
-            rec.write({'state': 'approved', 'user_ids': [(5, 0, 0)], 'group_ids': [(5, 0, 0)],
-                       'current_waiting_approval_line_id': False, 'next_approval_level': False})
+            rec.write({
+                'state': 'approved',
+                'user_ids': [(5, 0, 0)],
+                'group_ids': [(5, 0, 0)],
+                'current_waiting_approval_line_id': False,
+                'next_approval_level': False,
+                'current_approval_state': True,
+            })
             self._clear_approval_activities()
             self._log_audit('Quotation Approved', _('All approval levels completed.'))
             self._notify_salesman(_('Quotation %s has been fully approved.') % self.name)
@@ -1325,6 +1580,7 @@ class CrmCommercialQuotation(models.Model):
             'next_approval_level': str(active_line.approval_level),
             'user_ids': [(6, 0, active_line.user_ids.ids)],
             'group_ids': [(6, 0, active_line.group_ids.ids)],
+            'current_approval_state': False,
         })
         self._notify_approvers()
 
@@ -1333,38 +1589,67 @@ class CrmCommercialQuotation(models.Model):
             if rec.state != 'waiting' or not rec.is_approval_reject_button:
                 raise UserError(_('You are not allowed to approve this quotation.'))
 
-            pending = rec.approved_line_ids.filtered(lambda l: not l.state).sorted(
-                lambda l: (l.approval_level, l.sequence, l.id)
-            )
-            if not pending:
-                rec._goto_next_approval_level()
-                continue
+            active_line = rec.current_waiting_approval_line_id
+            if not active_line or active_line.state:
+                pending = rec.approved_line_ids.filtered(lambda l: not l.state).sorted(
+                    lambda l: (l.approval_level, l.sequence, l.id)
+                )
+                if not pending:
+                    rec._goto_next_approval_level()
+                    continue
+                active_line = pending[0]
 
-            active_line = pending[0]
             current_level = active_line.approval_level
-
             current_user = self.env.user
             user_group_ids = set(current_user.groups_id.ids)
 
             allowed = False
-            if active_line.user_ids and current_user in active_line.user_ids:
-                allowed = True
+            if active_line.user_ids:
+                already_approved_ids = active_line.approved_user_ids.ids
+                ordered_users = rec._get_ordered_level_users(active_line)
+                next_user = next(
+                    (u for u in ordered_users if u.id not in already_approved_ids),
+                    None,
+                )
+                if next_user and next_user.id == current_user.id:
+                    allowed = True
             elif active_line.group_ids and bool(set(active_line.group_ids.ids) & user_group_ids):
-                allowed = True
+                allowed = current_user not in active_line.approved_user_ids
 
             if not allowed:
                 raise UserError(
                     _('You are not the designated approver for the current step (Level %s).') % current_level)
 
-            active_line.write({
-                'state': True,
-                'approved_date': fields.Datetime.now(),
-                'approved_id': current_user.id,
-            })
-            rec.approved_user_ids = [(4, current_user.id)]
-            rec._log_audit('Approval Level Approved',
-                           _('Level %s step approved by %s.') % (current_level, current_user.name))
-            rec._goto_next_approval_level()
+            if current_user not in active_line.approved_user_ids:
+                active_line.write({
+                    'approved_user_ids': [(4, current_user.id)],
+                    'approved_date': fields.Datetime.now(),
+                    'approved_id': current_user.id,
+                })
+                rec.approved_user_ids = [(4, current_user.id)]
+
+            if active_line.user_ids:
+                is_level_complete = set(active_line.user_ids.ids).issubset(
+                    set(active_line.approved_user_ids.ids)
+                )
+            else:
+                is_level_complete = True
+
+            if is_level_complete:
+                active_line.write({'state': True})
+                rec.with_context(approval_flow=True).write({'current_approval_state': True})
+                rec._log_audit(
+                    'Approval Level Approved',
+                    _('Level %s approved by %s.') % (current_level, current_user.name),
+                )
+                rec._goto_next_approval_level()
+            else:
+                rec._log_audit(
+                    'Approval Step Approved',
+                    _('Level %s step approved by %s. Waiting for next approver.') % (current_level, current_user.name),
+                )
+                rec._notify_approvers()
+                rec._compute_is_approval_reject_button()
         return True
 
     def action_approval_reject(self):
@@ -1387,7 +1672,8 @@ class CrmCommercialQuotation(models.Model):
             rec.approved_line_ids.unlink()
             rec.with_context(approval_flow=True).write({
                 'state': 'draft', 'user_ids': [(5, 0, 0)], 'group_ids': [(5, 0, 0)],
-                'current_waiting_approval_line_id': False, 'next_approval_level': False})
+                'current_waiting_approval_line_id': False, 'next_approval_level': False,
+                'current_approval_state': False})
         return True
 
     assigned_id = fields.Many2one(
@@ -1399,7 +1685,7 @@ class CrmCommercialQuotation(models.Model):
         required=True,
     )
     project_category_id = fields.Many2one(
-        "crm.commercial.project.category", string="Project Category", index=True,required=True
+        "crm.commercial.project.category", string="Project Category", index=True, required=True
     )
     product_category_ids = fields.Many2many(
         "product.category",
@@ -1435,7 +1721,7 @@ class CrmCommercialQuotation(models.Model):
     #     # help="Select product category to auto-populate Payment Terms, Warranty Terms and Salient Features tabs.",
     # )
 
-    project_name = fields.Char(string="Project Name", index=True,required=True)
+    project_name = fields.Char(string="Project Name", index=True, required=True)
 
     expected_gross_margin = fields.Float(
         string="Expected Gross Margin %", readonly=True
@@ -1511,26 +1797,26 @@ class CrmCommercialQuotation(models.Model):
         string="Consultant",
     )
 
-    @api.constrains("project_status_id", "project_detail_status_id", "consultant_id")
-    def _check_required_project_fields(self):
-        for rec in self:
-            if rec.state in ("cancelled", "closed"):
-                continue
-            missing_fields = []
-            if not rec.project_status_id:
-                missing_fields.append(_("Project Status"))
-            if not rec.project_detail_status_id:
-                missing_fields.append(_("Project Detail Status"))
-            if not rec.consultant_id:
-                missing_fields.append(_("Consultant"))
-
-            if missing_fields:
-                raise ValidationError(
-                    _(
-                        "The following fields are mandatory:\n- %s"
-                    )
-                    % "\n- ".join(missing_fields)
-                )
+    # @api.constrains("project_status_id", "project_detail_status_id", "consultant_id")
+    # def _check_required_project_fields(self):
+    #     for rec in self:
+    #         if rec.state in ("cancelled", "closed"):
+    #             continue
+    #         missing_fields = []
+    #         if not rec.project_status_id:
+    #             missing_fields.append(_("Project Status"))
+    #         if not rec.project_detail_status_id:
+    #             missing_fields.append(_("Project Detail Status"))
+    #         if not rec.consultant_id:
+    #             missing_fields.append(_("Consultant"))
+    #
+    #         if missing_fields:
+    #             raise ValidationError(
+    #                 _(
+    #                     "The following fields are mandatory:\n- %s"
+    #                 )
+    #                 % "\n- ".join(missing_fields)
+    #             )
 
     @api.constrains("line_ids", "line_ids.product_id", "line_ids.display_type")
     def _check_required_product_lines(self):
@@ -1660,6 +1946,41 @@ class CrmCommercialQuotation(models.Model):
         # precompute=True,
     )
 
+    def _get_pdf_line_pages(self):
+        """Split the quotation lines into PDF pages.
+
+        The report uses fixed-height pages with the footer pinned at the bottom,
+        so the number of rows per page is estimated from how far each wraps.
+        """
+        self.ensure_one()
+        first, following, total = 640, 870, 30  # usable table height, px
+
+        def height(line):
+            if line.display_type:
+                rows = math.ceil(len(line.name or "") / 120)
+            else:
+                rows = max(
+                    math.ceil(len(line.product_id.name or "") / 22),
+                    math.ceil(len(line.product_id.default_code or "") / 16),
+                )
+            return 8 + 13 * max(rows, 1)
+
+        pages = [self.line_ids.browse()]
+        used, room = 0, first
+        for line in self.line_ids:
+            needed = height(line)
+            if pages[-1] and used + needed > room:
+                pages.append(self.line_ids.browse())
+                used, room = 0, following
+            pages[-1] |= line
+            used += needed
+        if used + total > room and len(pages[-1]) > 1:
+            # keep the total row together with at least one line
+            last = pages[-1][-1]
+            pages[-1] -= last
+            pages.append(last)
+        return pages
+
     def _default_settings_tab(self):
         ICP = self.env["ir.config_parameter"].sudo()
         header = ICP.get_param("crm_commercial.terms_header_notes", default="")
@@ -1692,6 +2013,7 @@ class CrmCommercialQuotation(models.Model):
         column2="attach_document_id",
         string="Additional Document(s)",
         help="Multiple Images and PDFs can be attached here.",
+        public=True,
     )
     additional_documents_description = fields.Text(
         string="Additional Documents Description"
@@ -1911,7 +2233,6 @@ class CrmCommercialQuotation(models.Model):
             raise ValidationError(_("Sequence 'crm.commercial.quotation' not found!"))
 
         step = getattr(sequence, "number_increment", 1) or 1
-        prefix = "QUO-"
         loc = ""
         number = 1
 
@@ -1954,7 +2275,8 @@ class CrmCommercialQuotation(models.Model):
                 raise ValidationError(
                     _("No sequence date range configured for Work Center '%s' in sequence '%s'. "
                       "Please go to Settings > Sequences and add a line for '%s' with its Prefix (e.g. %s).")
-                    % (location_id.name, sequence.name, location_id.name, (location_id.name[:3].upper() if location_id.name else "JED"))
+                    % (location_id.name, sequence.name, location_id.name,
+                       (location_id.name[:3].upper() if location_id.name else "JED"))
                 )
             loc = date_range.location_code or loc
             number = date_range.number_next_actual
@@ -1976,15 +2298,34 @@ class CrmCommercialQuotation(models.Model):
                 loc = date_range.location_code or loc
                 number = date_range.number_next_actual
                 date_range.sudo().write({"number_next_actual": number + step})
+            else:
+                number = sequence.number_next_actual
+                sequence.sudo().write({"number_next_actual": number + step})
 
         else:
             number = sequence.number_next_actual
             sequence.sudo().write({"number_next_actual": number + step})
 
-        if loc and loc.startswith(prefix):
-            loc = loc[len(prefix):]
+        raw_prefix = (sequence.prefix or "").strip()
+        prefix, suffix = sequence._get_prefix_suffix()
+        prefix = prefix or ""
+        suffix = suffix or ""
+        padding = sequence.padding
+        has_date_tokens = "%(" in raw_prefix or "%(" in (sequence.suffix or "")
+        include_loc = bool(date_range or getattr(sequence, "use_location_wise", False))
+        loc_part = loc if include_loc else ""
+        if prefix and loc_part and loc_part.startswith(prefix):
+            loc_part = loc_part[len(prefix):]
+        date_part = (
+            ""
+            if (has_date_tokens or (not sequence.use_date_range and not getattr(sequence, "use_location_wise", False)))
+            else f"{year_str}{month_str}"
+        )
 
-        seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+        def _format_seq(num):
+            return f"{prefix}{loc_part}{date_part}{str(num).zfill(padding)}{suffix}"
+
+        seq = _format_seq(number)
 
         while self.sudo().search([("name", "=", seq)], limit=1):
             number += step
@@ -1992,7 +2333,7 @@ class CrmCommercialQuotation(models.Model):
                 date_range.sudo().write({"number_next_actual": number + step})
             else:
                 sequence.sudo().write({"number_next_actual": number + step})
-            seq = f"{prefix}{loc}{year_str}{month_str}{str(number).zfill(4)}"
+            seq = _format_seq(number)
 
         return seq
 
@@ -2086,6 +2427,18 @@ class CrmCommercialQuotation(models.Model):
         if not self.env.context.get("skip_validation") and not self.env.context.get("approval_flow"):
             records._check_required_product_lines()
         for rec in records:
+            if rec.is_approval and rec.suggested_ids and rec.state == "draft":
+                ordered_approvals = rec.suggested_ids.sorted(
+                    key=lambda l: (l.minimum_amount or 0.0, l.id)
+                )
+                if not rec.quotation_approval_ids:
+                    rec.with_context(approval_flow=True, skip_auto_submit=True).write({
+                        "quotation_approval_ids": [(6, 0, ordered_approvals.ids)],
+                    })
+                if not rec.quotation_approval_id:
+                    rec.with_context(approval_flow=True, skip_auto_submit=True).write({
+                        "quotation_approval_id": ordered_approvals[0].id,
+                    })
             rec._distribute_dsi()
             rec._distribute_supplier_support()
             rec._log_audit(
@@ -2094,14 +2447,14 @@ class CrmCommercialQuotation(models.Model):
             )
             if rec.assigned_id and rec.assigned_id.quotation_auto_approval:
                 rec.state = "approved"
-            elif (
-                    rec.state == "draft"
-                    and rec._is_quotation_approval_required()
-                    and rec.line_ids.filtered(lambda l: not l.display_type)
-                    and not self.env.context.get("skip_auto_submit")
-                    and not self.env.context.get("approval_flow")
-            ):
-                rec.with_context(approval_flow=True).action_submit_for_approval()
+            # elif (
+            #         rec.state == "draft"
+            #         and rec._is_quotation_approval_required()
+            #         and rec.line_ids.filtered(lambda l: not l.display_type)
+            #         and not self.env.context.get("skip_auto_submit")
+            #         and not self.env.context.get("approval_flow")
+            # ):
+            #     rec.with_context(approval_flow=True).action_submit_for_approval()
         return records
 
     def _update_partner_company_details(self):
@@ -2123,10 +2476,10 @@ class CrmCommercialQuotation(models.Model):
 
     def write(self, vals):
         if (
-            "region_id" in vals
-            and not self.env.su
-            and not self.env.context.get("ignore_region_filter")
-            and self.env.user.crm_commercial_region_id
+                "region_id" in vals
+                and not self.env.su
+                and not self.env.context.get("ignore_region_filter")
+                and self.env.user.crm_commercial_region_id
         ):
             vals = dict(vals, region_id=self.env.user.crm_commercial_region_id.id)
         if vals.get("dsi_type") in ("zero", "original"):
@@ -2167,8 +2520,21 @@ class CrmCommercialQuotation(models.Model):
                 if rec.state != "approved" and rec.approval_required:
                     raise UserError(_('Quotation %s needs approval. Use "Send for Approval".') % rec.name)
 
+        had_approval = {
+            rec.id: bool(rec.quotation_approval_ids or rec.quotation_approval_id)
+            for rec in self
+        }
         res = super(CrmCommercialQuotation, self).write(vals)
-
+        for rec in self:
+            if not (rec.quotation_approval_ids or rec.quotation_approval_id) and had_approval.get(rec.id):
+                if rec.is_approval and rec.suggested_ids and rec.state == "draft":
+                    ordered_approvals = rec.suggested_ids.sorted(
+                        key=lambda l: (l.minimum_amount or 0.0, l.id)
+                    )
+                    rec.with_context(approval_flow=True, skip_auto_submit=True).write({
+                        "quotation_approval_ids": [(6, 0, ordered_approvals.ids)],
+                        "quotation_approval_id": ordered_approvals[0].id,
+                    })
         if not self.env.context.get("skip_distribute_dsi"):
             if any(k in vals for k in ("line_ids", "dsi_type", "dsi_percent")):
                 self.with_context(skip_distribute_dsi=True)._distribute_dsi()
@@ -2176,20 +2542,21 @@ class CrmCommercialQuotation(models.Model):
                 self._distribute_supplier_support()
 
         if not self.env.context.get("approval_flow") and not self.env.context.get("skip_validation"):
-            self._check_required_project_fields()
+            # self._check_required_project_fields()
             self._check_required_product_lines()
 
         if not self.env.context.get("approval_flow") and not self.env.context.get("skip_auto_submit"):
             for rec in self:
-                if rec.state == "draft":
-                    if (
-                            rec._is_quotation_approval_required()
-                            and rec.line_ids.filtered(lambda l: not l.display_type)
-                    ):
-                        if rec.assigned_id and rec.assigned_id.quotation_auto_approval:
-                            rec.state = "approved"
-                        else:
-                            rec.with_context(approval_flow=True).action_submit_for_approval()
+                if (
+                        rec.state == "draft"
+                        and rec.assigned_id
+                        and rec.assigned_id.quotation_auto_approval
+                        and rec._is_quotation_approval_required()
+                        and rec.line_ids.filtered(lambda l: not l.display_type)
+                ):
+                    rec.state = "approved"
+        if vals.get("attachment_ids"):
+            rec.attachment_ids.write({"public": True})
 
         return res
 
@@ -2460,14 +2827,14 @@ class CrmCommercialQuotation(models.Model):
             rec._onchange_salesman_commission_percent()
             rec._distribute_dsi()
             rec._compute_costing_summary()
-            if (
-                    rec.state == "draft"
-                    and rec._is_quotation_approval_required()
-                    and rec.line_ids.filtered(lambda l: not l.display_type)
-                    and not self.env.context.get("skip_auto_submit")
-                    and not self.env.context.get("approval_flow")
-            ):
-                rec.with_context(approval_flow=True).action_submit_for_approval()
+            # if (
+            #         rec.state == "draft"
+            #         and rec._is_quotation_approval_required()
+            #         and rec.line_ids.filtered(lambda l: not l.display_type)
+            #         and not self.env.context.get("skip_auto_submit")
+            #         and not self.env.context.get("approval_flow")
+            # ):
+            #     rec.with_context(approval_flow=True).action_submit_for_approval()
 
     def action_refresh_cost(self):
         for rec in self:
@@ -2574,7 +2941,6 @@ class CrmCommercialQuotation(models.Model):
                 cat = cat.parent_id
         return list(cat_map.values())
 
-
     def _pdf_has_content(self, content):
         """Check if an HTML field has meaningful visible content (not just empty tags)."""
         if not content:
@@ -2609,10 +2975,10 @@ class CrmCommercialQuotation(models.Model):
             )
             while cat:
                 if (
-                    cat.id not in seen_cats
-                    and cat.enable_salient_features_pdf
-                    and cat.salient_features_content
-                    and self._pdf_has_content(cat.salient_features_content)
+                        cat.id not in seen_cats
+                        and cat.enable_salient_features_pdf
+                        and cat.salient_features_content
+                        and self._pdf_has_content(cat.salient_features_content)
                 ):
                     seen_cats.add(cat.id)
                     sections.append({
@@ -2800,6 +3166,10 @@ class CrmCommercialQuotation(models.Model):
                 )
             if not rec.partner_id:
                 raise ValidationError(_("Customer No is mandatory to confirm quotation."))
+            if not (rec.partner_id.ref or "").strip():
+                raise ValidationError(
+                    _("Please create the customer in the Penygon Application and enter the same customer code here")
+                )
             if not rec.expiry_date:
                 raise ValidationError(_("Expiry Date is mandatory to confirm quotation."))
 
@@ -3067,7 +3437,44 @@ class CrmCommercialQuotationLine(models.Model):
         related="quotation_id.product_category_ids",
         string="Header Product Categories",
     )
-    capacity = fields.Char(string="Capacity", related="quotation_id.capacity", store=True)
+    delivered_qty=fields.Integer(string="Delivered Qty")
+
+
+    def _resolve_capacity_ids(self, capacity_value, quotation=False):
+        """Resolve a product Char capacity (or quotation capacity) to crm.commercial.capacity IDs."""
+        Capacity = self.env["crm.commercial.capacity"]
+        cap_ids = []
+        if capacity_value and isinstance(capacity_value, str):
+            tokens = [t.strip() for t in re.split(r"[,/]+", capacity_value) if t.strip()]
+            for token in tokens:
+                rec = Capacity.search(
+                    ["|", ("name", "=ilike", token), ("code", "=ilike", token)],
+                    limit=1,
+                )
+                if rec and rec.id not in cap_ids:
+                    cap_ids.append(rec.id)
+        if not cap_ids and quotation and quotation.capacity:
+            cap_ids = list(quotation.capacity.ids)
+        return cap_ids
+
+    def _default_line_capacity(self):
+        q_id = self.env.context.get("default_quotation_id")
+        if q_id:
+            q = self.env["crm.commercial.quotation"].browse(q_id)
+            if q.capacity:
+                return [(6, 0, q.capacity.ids)]
+        return False
+
+    capacity = fields.Many2many(
+        "crm.commercial.capacity",
+        "crm_commercial_quotation_line_capacity_rel",
+        "line_id",
+        "capacity_id",
+        string="Capacity",
+        default=lambda self: self._default_line_capacity(),
+    )
+
+    # capacity = fields.Char(string="Capacity", default=lambda self: self._default_line_capacity())
     sale_type_id = fields.Many2one("crm.commercial.sale.type", string="Sale Type")
     product_id = fields.Many2one(
         "product.product",
@@ -3116,10 +3523,10 @@ class CrmCommercialQuotationLine(models.Model):
                 line.is_default_discount_readonly = True
                 line.is_sales_price_readonly = True
             else:
-                is_new_draft = not quotation or (
-                    quotation.state == "draft" and quotation.name == "New"
+                is_draft_or_new = not quotation or (
+                        quotation.state == "draft" or quotation.name == "New"
                 )
-                warehouse_ro = False if is_new_draft else not allow_edit
+                warehouse_ro = False if is_draft_or_new else not allow_edit
                 line.is_warehouse_readonly = warehouse_ro
                 # Section/note rows only have `name`, so allow typing them when lines are editable.
                 line.is_description_readonly = (
@@ -3257,6 +3664,13 @@ class CrmCommercialQuotationLine(models.Model):
         self.name = self.product_id.name
         self.unit_cost = self.product_id.standard_price
         self.sale_price = self.product_id.lst_price
+        if not self.capacity:
+            cap_ids = self._resolve_capacity_ids(
+                self.product_id.capacity,
+                self.quotation_id,
+            )
+            if cap_ids:
+                self.capacity = [(6, 0, cap_ids)]
         self._onchange_dsi_line_values()
 
         prod_cat = (
@@ -3412,9 +3826,9 @@ class CrmCommercialQuotationLine(models.Model):
                         "product_group_id": (
                             l_grp_rec.id if l_grp_rec else False
                         ),
-                        "product_category_ids": (
-                            l_cat_rec.id if l_cat_rec else False
-                        ),
+                        # "product_category_ids": (
+                        #     l_cat_rec.id if l_cat_rec else False
+                        # ),
                         "product_id": linked_prod.id,
                         "qty": self.qty or 1.0,
                         "unit_cost": linked_prod.standard_price,
@@ -3519,32 +3933,59 @@ class CrmCommercialQuotationLine(models.Model):
                         )
                 cat = cat.parent_id
 
+    def _get_effective_discount_limit(self):
+        """Return max allowed discount % for the current user without blocking the category default."""
+        self.ensure_one()
+        user_limit = self.env.user.discount_limit_percent or 0.0
+        categ_limit = (
+            self.product_category_id.default_discount_percent
+            if self.product_category_id
+            else 0.0
+        )
+        if user_limit > 0 and categ_limit > 0:
+            return max(user_limit, categ_limit)
+        return user_limit if user_limit > 0 else categ_limit
+
     @api.onchange("discount_percent")
     def _onchange_discount_percent_limit(self):
-        if self.discount_percent and self.product_category_id:
-            user_limit = self.env.user.discount_limit_percent
-            categ_limit = self.product_category_id.default_discount_percent
-            entered_disc = self.discount_percent
-            if user_limit > 0 and entered_disc > user_limit:
-                self.discount_percent = user_limit
+        for line in self:
+            if line.display_type:
+                continue
+            entered_disc = line.discount_percent or 0.0
+            if entered_disc < 0 or entered_disc > 100:
                 return {
                     "warning": {
-                        "title": _("User Discount Limit Exceeded"),
+                        "title": _("Invalid Discount %"),
                         "message": _(
-                            "Your maximum discount limit is %s%%. You entered %s%%."
+                            "Discount %% must be between 0%% and 100%%. You entered %s%%."
                         )
-                                   % (user_limit, entered_disc),
+                        % entered_disc,
                     }
                 }
-            if categ_limit > 0 and entered_disc > categ_limit:
-                self.discount_percent = categ_limit
+            limit = line._get_effective_discount_limit()
+            if limit > 0 and entered_disc > limit:
+                user_limit = self.env.user.discount_limit_percent or 0.0
+                if user_limit > 0 and limit == user_limit:
+                    return {
+                        "warning": {
+                            "title": _("User Discount Limit Exceeded"),
+                            "message": _(
+                                "Your maximum discount limit is %s%%. You entered %s%%."
+                            )
+                            % (limit, entered_disc),
+                        }
+                    }
                 return {
                     "warning": {
                         "title": _("Category Discount Limit Exceeded"),
                         "message": _(
                             "Product Category (%s) discount limit is %s%%. You entered %s%%."
                         )
-                                   % (self.product_category_id.name, categ_limit, entered_disc),
+                        % (
+                            line.product_category_id.name if line.product_category_id else "",
+                            limit,
+                            entered_disc,
+                        ),
                     }
                 }
 
@@ -3553,26 +3994,26 @@ class CrmCommercialQuotationLine(models.Model):
         for line in self:
             if line.display_type:
                 continue
-            user = self.env.user
-            user_limit = user.discount_limit_percent
-            categ_limit = (
-                line.product_category_id.default_discount_percent
-                if line.product_category_id
-                else 0.0
-            )
-
-            if user_limit > 0 and line.discount_percent > user_limit:
+            entered_disc = line.discount_percent or 0.0
+            if entered_disc < 0 or entered_disc > 100:
                 raise ValidationError(
-                    _("Your Discount Limit is %s%%. You entered %s%%.")
-                    % (user_limit, line.discount_percent)
+                    _("Discount %% must be between 0%% and 100%%. You entered %s%%.")
+                    % entered_disc
                 )
-            if categ_limit > 0 and line.discount_percent > categ_limit:
+            limit = line._get_effective_discount_limit()
+            if limit > 0 and entered_disc > limit:
+                user_limit = self.env.user.discount_limit_percent or 0.0
+                if user_limit > 0 and limit == user_limit:
+                    raise ValidationError(
+                        _("Your Discount Limit is %s%%. You entered %s%%.")
+                        % (limit, entered_disc)
+                    )
                 raise ValidationError(
                     _("Product Category (%s) Discount Limit is %s%%. You entered %s%%.")
                     % (
-                        line.product_category_id.name,
-                        categ_limit,
-                        line.discount_percent,
+                        line.product_category_id.name if line.product_category_id else "",
+                        limit,
+                        entered_disc,
                     )
                 )
 
@@ -3666,13 +4107,27 @@ class CrmCommercialQuotationLine(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
-            if not vals.get("display_type") and vals.get("product_id"):
-                prod = self.env["product.product"].browse(vals["product_id"])
-                if prod.exists():
-                    if not vals.get("name"):
-                        vals["name"] = prod.name
-                    if "sale_price" not in vals:
-                        vals["sale_price"] = prod.lst_price
+            if not vals.get("display_type"):
+                prod = False
+                if vals.get("product_id"):
+                    prod = self.env["product.product"].browse(vals["product_id"])
+                    if prod.exists():
+                        if not vals.get("name"):
+                            vals["name"] = prod.name
+                        if "sale_price" not in vals:
+                            vals["sale_price"] = prod.lst_price
+                if not vals.get("capacity"):
+                    quotation = (
+                        self.env["crm.commercial.quotation"].browse(vals["quotation_id"])
+                        if vals.get("quotation_id")
+                        else False
+                    )
+                    cap_ids = self._resolve_capacity_ids(
+                        prod.capacity if prod and prod.exists() else False,
+                        quotation,
+                    )
+                    if cap_ids:
+                        vals["capacity"] = [(6, 0, cap_ids)]
         records = super(CrmCommercialQuotationLine, self).create(vals_list)
         if not self.env.context.get("skip_linked_product_addition"):
             records._add_linked_product_line()

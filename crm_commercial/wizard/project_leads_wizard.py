@@ -186,7 +186,7 @@ class ProjectLeadsReportWizard(models.TransientModel):
         f_num = wb.add_format({'border': 1, 'num_format': '#,##0.00'})
 
         ws.write(0, 0, 'Project Leads', f_title)
-        filters = [f'Period: {self.date_from} to {self.date_to}']
+        filters = [f"Period: {self.date_from.strftime('%d-%m-%Y')} to {self.date_to.strftime('%d-%m-%Y')}"]
         if self.region_id:
             filters.append(f'Region: {self.region_id.name}')
         if self.project_category_id:
@@ -206,7 +206,15 @@ class ProjectLeadsReportWizard(models.TransientModel):
         row = hr + 1
         for lead in leads:
             for c, (fname, _h) in enumerate(cols):
-                val = report._cell(lead, fname)
+                field = lead._fields[fname]
+                raw_val = lead[fname]
+                if field.type == 'date':
+                    val = raw_val.strftime('%d-%m-%Y') if raw_val else ''
+                elif field.type == 'datetime':
+                    val = fields.Datetime.context_timestamp(self, raw_val).strftime(
+                        '%d-%m-%Y %H:%M:%S') if raw_val else ''
+                else:
+                    val = report._cell(lead, fname)
                 if isinstance(val, (int, float)) and not isinstance(val, bool):
                     ws.write_number(row, c, val, f_num)
                 else:
@@ -219,7 +227,7 @@ class ProjectLeadsReportWizard(models.TransientModel):
 
         self.write({
             'file_data': base64.b64encode(output.getvalue()),
-            'file_name': f'Project_Leads_{self.date_from}_{self.date_to}.xlsx',
+            'file_name': f"Project_Leads_{self.date_from.strftime('%d-%m-%Y')}_{self.date_to.strftime('%d-%m-%Y')}.xlsx",
         })
         return {
             'type': 'ir.actions.act_url',

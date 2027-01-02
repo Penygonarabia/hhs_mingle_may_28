@@ -60,9 +60,9 @@ class QuotationXlsx(models.AbstractModel):
 
             sheet.write('G4', quotation.name or '', bold)
             sheet.write('G5', 'Date:', bold)
-            sheet.write('H5', str(quotation.date) if quotation.date else '')
+            sheet.write('H5', quotation.date.strftime('%d-%m-%Y') if quotation.date else '')
             sheet.write('G6', 'Open Till:', bold)
-            sheet.write('H6', str(quotation.expiry_date) if quotation.expiry_date else '')
+            sheet.write('H6', quotation.expiry_date.strftime('%d-%m-%Y') if quotation.expiry_date else '')
             sheet.write('G7', 'Salesman:', bold)
             sheet.write('H7', quotation.assigned_id.name if quotation.assigned_id else '')
 

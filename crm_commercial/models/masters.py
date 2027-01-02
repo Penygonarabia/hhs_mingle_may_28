@@ -43,6 +43,20 @@ class QuotationType(models.Model):
     ]
 
 
+class Capacity(models.Model):
+    _name = 'crm.commercial.capacity'
+    _description = 'Capacity Master'
+    _order = 'name'
+
+    code = fields.Char(string='Code', required=True, index=True)
+    name = fields.Char(string='Capacity', required=True, index=True)
+    active = fields.Boolean(string='Active', default=True)
+
+    _sql_constraints = [
+        ('code_unique', 'unique(code)', 'The Code must be unique!')
+    ]
+
+
 class SaleType(models.Model):
     _name = 'crm.commercial.sale.type'
     _description = 'Sale Type Master'
@@ -139,6 +153,13 @@ class LinkedProduct(models.Model):
     _sql_constraints = [
         ('unique_source_linked_pair', 'unique(source_product_id, linked_product_id)', 'The linked product pair must be unique!')
     ]
+
+    @api.depends('source_product_id', 'source_product_id.default_code', 'source_product_id.name')
+    def _compute_display_name(self):
+        for rec in self:
+            rec.display_name = (
+                    rec.source_product_id.default_code or rec.source_product_id.name or ""
+            ) if rec.source_product_id else ""
 
     @api.constrains('source_product_id', 'linked_product_id')
     def _check_different_products(self):

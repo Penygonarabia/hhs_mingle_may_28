@@ -22,6 +22,7 @@ class ResUsers(models.Model):
         help="Default city assigned to user.",
     )
 
+
     def _auto_init(self):
         # Ensure column types and constraints are compatible before ORM initializes fields
         self.env.cr.execute("""
@@ -125,6 +126,103 @@ class ResUsers(models.Model):
         default=0.0,
         help="Maximum discount percentage user is authorized to give (0-100).",
     )
+    is_crm_lead_approver = fields.Boolean(
+        string="CRM Lead Approver",
+        compute="_compute_crm_approver_flags",
+    )
+    is_crm_quotation_approver = fields.Boolean(
+        string="CRM Quotation Approver",
+        compute="_compute_crm_approver_flags",
+    )
+
+    def _is_in_crm_approvals(self, approvals):
+        """Return True when this user is configured on any line of the given approvals."""
+        self.ensure_one()
+        if not approvals:
+            return False
+        base_group = self.env.ref("base.group_user", raise_if_not_found=False)
+        comm_user_group = self.env.ref(
+            "crm_commercial.group_crm_commercial_user", raise_if_not_found=False
+        )
+        excluded_groups = {g.id for g in (base_group, comm_user_group) if g}
+        effective_user_groups = set(self.groups_id.ids) - excluded_groups
+        for line in approvals.sudo().mapped("approval_line_ids"):
+            if self in line.user_ids or self in line.user_sequence_ids.mapped("user_id"):
+                return True
+            if line.group_ids and (set(line.group_ids.ids) & effective_user_groups):
+                return True
+        return False
+
+    def _compute_crm_approver_flags(self):
+        Lead = (
+            self.env["crm.commercial.lead"].sudo()
+            if "crm.commercial.lead" in self.env
+            else None
+        )
+        Quote = (
+            self.env["crm.commercial.quotation"].sudo()
+            if "crm.commercial.quotation" in self.env
+            else None
+        )
+        lead_approvals = (
+            Lead._get_lead_approvals() if Lead is not None else self.env["approval.approval"]
+        )
+        quote_approvals = (
+            Quote._get_quotation_approvals()
+            if Quote is not None
+            else self.env["approval.approval"]
+        )
+        for user in self:
+            user.is_crm_lead_approver = user._is_in_crm_approvals(lead_approvals)
+            user.is_crm_quotation_approver = user._is_in_crm_approvals(quote_approvals)
+
+    @api.model
+    def _sync_crm_approver_groups(self):
+        """Keep internal Lead/Quotation approver menu groups in sync with approval rules."""
+        if self.env.context.get("skip_approver_group_sync"):
+            return
+        Lead = (
+            self.env["crm.commercial.lead"].sudo()
+            if "crm.commercial.lead" in self.env
+            else None
+        )
+        Quote = (
+            self.env["crm.commercial.quotation"].sudo()
+            if "crm.commercial.quotation" in self.env
+            else None
+        )
+        base_group = self.env.ref("base.group_user", raise_if_not_found=False)
+        comm_user_group = self.env.ref(
+            "crm_commercial.group_crm_commercial_user", raise_if_not_found=False
+        )
+        excluded_ids = {g.id for g in (base_group, comm_user_group) if g}
+
+        mapping = [
+            (
+                "crm_commercial.group_crm_lead_approver",
+                Lead._get_lead_approvals() if Lead is not None else self.env["approval.approval"],
+            ),
+            (
+                "crm_commercial.group_crm_quotation_approver",
+                Quote._get_quotation_approvals() if Quote is not None else self.env["approval.approval"],
+            ),
+        ]
+        for xmlid, approvals in mapping:
+            grp = self.env.ref(xmlid, raise_if_not_found=False)
+            if not grp:
+                continue
+            target_users = self.env["res.users"]
+            for line in approvals.sudo().mapped("approval_line_ids"):
+                target_users |= line.user_ids
+                target_users |= line.user_sequence_ids.mapped("user_id")
+                for app_grp in line.group_ids:
+                    if app_grp.id not in excluded_ids:
+                        target_users |= app_grp.users
+            target_ids = sorted(set(target_users.filtered("active").ids))
+            if sorted(grp.sudo().users.ids) != target_ids:
+                grp.sudo().with_context(skip_approver_group_sync=True).write(
+                    {"users": [(6, 0, target_ids)]}
+                )
 
     is_locked_by_cron = fields.Boolean(
         string="Locked Due to Inactivity",
@@ -220,5 +318,11 @@ class ResUsers(models.Model):
                     export_group.sudo().write({"users": [(4, u.id) for u in self]})
                 else:
                     export_group.sudo().write({"users": [(3, u.id) for u in self]})
+        if not self.env.context.get("skip_approver_group_sync") and any(
+                k in ("groups_id", "active", "is_crm_commercial_user")
+                or k.startswith(("sel_groups_", "in_group_"))
+                for k in vals
+        ):
+            self._sync_crm_approver_groups()
 
         return res

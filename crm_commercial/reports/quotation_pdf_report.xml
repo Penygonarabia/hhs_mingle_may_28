@@ -64,27 +64,27 @@
                         <div style="position: absolute; top: -2mm; left: -2mm; width: 214mm; height: 301mm; z-index: 2; font-family: Arial, sans-serif; color: #00a7b5; font-weight: normal; font-size: 14px; line-height: 1;">
 
                             <!-- PROJECT -->
-                            <div style="position: absolute; top: 33.4%; left: 23.0%; white-space: nowrap;">
+                            <div style="position: absolute; top: 33.76%; left: 23.0%; white-space: nowrap;">
                                 <t t-esc="doc.project_name"/>
                             </div>
 
                             <!-- CLIENT -->
-                            <div style="position: absolute; top: 40.3%; left: 21.0%; white-space: nowrap;">
+                            <div style="position: absolute; top: 40.43%; left: 21.0%; white-space: nowrap;">
                                 <t t-esc="doc.to_name if doc.to_name else (doc.partner_id.name or '')"/>
                             </div>
 
                             <!-- QUOTATION NO -->
-                            <div style="position: absolute; top: 46.4%; left: 31.2%; white-space: nowrap;">
+                            <div style="position: absolute; top: 46.46%; left: 31.2%; white-space: nowrap;">
                                 <t t-esc="doc.name"/>
                             </div>
 
                             <!-- DATE -->
-                            <div style="position: absolute; top: 50.5%; left: 19.8%; white-space: nowrap;">
+                            <div style="position: absolute; top: 50.56%; left: 19.8%; white-space: nowrap;">
                                 <t t-esc="doc.date and doc.date.strftime('%d.%m.%Y') or ''"/>
                             </div>
 
                             <!-- PREPARED BY -->
-                            <div style="position: absolute; top: 54.6%; left: 29.0%; white-space: nowrap;">
+                            <div style="position: absolute; top: 54.55%; left: 29.0%; white-space: nowrap;">
                                 <t t-esc="doc.assigned_id.name or ''"/>
                             </div>
 
@@ -259,7 +259,7 @@
                                                 <span t-field="line.product_id.name"/>
                                             </td>
                                             <td style="border: 1px solid #000; padding: 5px; text-align: center;">
-                                                <span t-field="line.capacity"/>
+                                                <t t-esc="', '.join(line.capacity.mapped('display_name'))"/>
                                             </td>
                                             <td style="border: 1px solid #000; padding: 5px; text-align: center;">
                                                 <span t-esc="int(line.qty or 0)"/>
