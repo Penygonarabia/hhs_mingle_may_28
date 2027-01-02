@@ -108,3 +108,29 @@ $fsm-tint: #dff1f3;
         .content-wrapper-bits .btn:is(.btn-secondary, .btn-outline-primary):not(.o_arrow_button):not(#_):not(:hover):not(:focus):not(:active) { color: $fsm-teal !important; border-color: $fsm-teal !important; }
     }
 }
+
+// Arabic. crm_commercial/static/src/css/rtl_support.css asks for right to left, but Odoo mirrors every stylesheet for
+// Arabic, that one too, so it arrives as left to right and turns the page back. This takes it back on the Floor Salesman
+// pages only. The ignore mark keeps Odoo from mirroring a value; "start" and "inline" follow the direction by themselves.
+$fsm-rtl: "rtl !important #{'/*rtl:ignore*/'}";
+$fsm-ltr: "ltr !important #{'/*rtl:ignore*/'}";
+$fsm-right: "right !important #{'/*rtl:ignore*/'}";
+
+@media (min-width: 768px) {
+    html.o_fsm_web:has(> body.o_rtl):not(#_) { direction: unquote($fsm-rtl); text-align: start !important; }
+    html.o_fsm_web body.o_rtl:not(#_) {
+        &, .o_main_navbar, .o_control_panel, .o_form_view, .o_form_view .o_form_statusbar, .o_form_view .o_inner_group,
+        .o_list_renderer table, .oe_chatter { direction: unquote($fsm-rtl); }
+        &, .o_form_view, .o_form_view .o_inner_group, .o_form_view .o_group .o_td_label, .o_form_view .oe_title,
+        .o_horizontal_separator, .o_list_renderer table, .dropdown-menu, .dropdown-item, .oe_chatter { text-align: start !important; }
+        .o_list_renderer :is(th, td):not(.o_list_number, .o_list_number_th) { text-align: start !important; }
+        .o_list_renderer :is(.o_list_number, .o_list_number_th), .o_field_monetary { text-align: unquote($fsm-right); }
+        .o_list_renderer td.o_list_number, .o_field_monetary { direction: unquote($fsm-ltr); }
+        .o_list_renderer .o_list_number_th { direction: unquote($fsm-rtl); }
+        .o_main_navbar .o_menu_systray { margin-inline: auto 0 !important; padding-inline: 0 !important; }
+        .nav-tabs .nav-link { margin-inline: 0 3px !important; }
+        .o_form_view .o_statusbar_buttons { margin-inline: 0 auto !important; }
+        .o_form_view .o_statusbar_status { margin-inline: auto 0 !important; }
+        .modal-header .btn-close { margin-inline: auto -0.5rem !important; }
+    }
+}
