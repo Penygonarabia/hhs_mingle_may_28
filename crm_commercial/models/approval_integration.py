@@ -50,9 +50,9 @@ class ApprovalLineCacheSync(models.Model):
     _inherit = ['approval.approval.line', 'crm.approval.rule.cache.mixin']
 
 
-class ApprovalLineUserCacheSync(models.Model):
-    _name = 'approval.approval.line.user'
-    _inherit = ['approval.approval.line.user', 'crm.approval.rule.cache.mixin']
+# class ApprovalLineUserCacheSync(models.Model):
+#     _name = 'approval.approval.line.user'
+#     _inherit = ['approval.approval.line.user', 'crm.approval.rule.cache.mixin']
 
 class CrmCommercialQuotationApprovedUserSequence(models.Model):
     """Runtime user sequence copied from approval.approval.line for a quotation level."""
