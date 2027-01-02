@@ -55,12 +55,32 @@ $fsm-tint: #dff1f3;
             }
         }
 
-        // the lists themselves, not the item lines inside a form: columns as wide as their words need
-        .o_action > .o_content > .o_list_renderer > .o_list_table:not(#_), .o_fsm_lines .o_list_table:not(#_) {
+        // lists and the item lines inside a form: each column as wide as its longest value, or its heading when that
+        // is longer. The browser keeps this up to date while lines are added; Odoo's own widths stay as first drawn.
+        .o_action > .o_content > .o_list_renderer > .o_list_table:not(#_), .o_field_x2many .o_list_table:not(#_) {
+            // an older copy of the theme makes the table a block as tall as the screen
+            display: table !important;
+            height: auto !important;
             table-layout: auto !important;
-            > thead > tr > th { width: auto !important; min-width: 0 !important; }
-            > thead > tr > th:first-child { width: 1% !important; } // no wider than its content; the others share the rest
-            > tbody > tr.o_data_row > td.o_data_cell { overflow-wrap: normal; min-width: 0 !important; }
+            > thead > tr > th {
+                width: auto !important;
+                min-width: 0 !important;
+                .o_resize { display: none; } // the widths follow the data, so there is nothing to drag
+            }
+            > thead > tr > th:is(.o_list_record_selector, .o_list_actions_header) { width: 1% !important; }
+            > :is(tbody, tfoot) > tr > td { width: auto !important; } // the theme asks for a first column as wide as the screen
+            > tbody > tr.o_data_row > td.o_data_cell { overflow-wrap: normal; min-width: 0 !important; max-width: none !important; }
+        }
+        // with room for it a heading stays on one line, on a narrower window it may take a second one; lists have more columns
+        @mixin fsm-one-line-headings {
+            > thead > tr > th, > thead > tr > th :is(span, .o_list_number_th) { white-space: nowrap !important; }
+        }
+        @media (min-width: 1300px) { .o_field_x2many .o_list_table:not(#_) { @include fsm-one-line-headings; } }
+        @media (min-width: 1560px) { .o_action > .o_content > .o_list_renderer > .o_list_table:not(#_) { @include fsm-one-line-headings; } }
+        // item lines: a model code stays on one line, and a box being filled in is as wide as its text
+        .o_field_x2many .o_list_table:not(#_) > tbody > tr.o_data_row > td.o_data_cell {
+            &[name="product_id"] { white-space: nowrap !important; }
+            input.o_input { field-sizing: content; min-width: 4ch; max-width: 100%; }
         }
 
         // forms: a narrower name column leaves room for the value, and the two stand on one line
