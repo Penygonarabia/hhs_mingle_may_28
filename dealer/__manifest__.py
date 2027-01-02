@@ -1,6 +1,6 @@
 {
     'name': 'Dealer Management',
-    'version': '1.0',
+    'version': '1.0.1',
     'category': 'Sales',
     'summary': 'Manage dealer assignments, dealers, and showrooms',
     'description': """

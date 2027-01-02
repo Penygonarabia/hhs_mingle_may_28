@@ -393,7 +393,7 @@
                                     <field name="product_category_id" string="Category" column_invisible="False"/>
                                     <field name="product_group_id" string="Group" column_invisible="False"/>
                                     <field name="product_subgroup_id" string="Sub Group" column_invisible="False"/>
-                                    <field name="product_id" string="Model"/>
+                                    <field name="product_id" string="Model" context="{'show_only_default_code': True}"/>
                                     <field name="qty"/>
                                     <field name="fsm_loyalty_points" readonly="1" widget="integer" string="Loyalty Points"/>
                                     <field name="product_name" string="Name"/>
