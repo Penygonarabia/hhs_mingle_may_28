@@ -7,6 +7,7 @@
             <form string="Dealer Assignment">
                 <sheet>
                     <group>
+                      <group>
                         <field name="dealer_id"
                                modifiers='{"readonly": [["active", "=", false]]}'
                                options="{'no_create_edit': true, 'no_open': true, 'no_create': true, 'no_edit': true}"/>
@@ -18,14 +19,19 @@
                         <field name="sale_dealer_id" 
                                domain="[( 'id', 'in', available_sale_dealer_ids )]"
                                modifiers='{"readonly": [["active", "=", false]]}'/>
+                      </group>
+                      <group>
                         <field name="category_id"
                                domain="[('allowed_group_is_promoter','=',True), ('parent_id','=',False)]"
                                modifiers='{"readonly": [["active", "=", false]]}'/>
                         <field name="from_date" modifiers='{"readonly": [["active", "=", false]]}'/>
                         <field name="to_date" modifiers='{"readonly": [["active", "=", false]]}'/>
                         <field name="dealer_conflict" invisible="1"/>
+                        <field name="active" readonly="1"/>
+                      </group>
                     </group>
 
+                    <group>
                     <group string="Shift 1">
                         <field name="shift1_from" style="width: 100px;" modifiers='{"readonly": [["active", "=", false]]}'/>
                         <field name="shift1_to" style="width: 100px;" modifiers='{"readonly": [["active", "=", false]]}'/>
@@ -35,9 +41,6 @@
                         <field name="shift2_from" style="width: 100px;" modifiers='{"readonly": [["active", "=", false]]}'/>
                         <field name="shift2_to" style="width: 100px;" modifiers='{"readonly": [["active", "=", false]]}'/>
                     </group>
-
-                    <group>
-                        <field name="active" readonly="1"/>
                     </group>
                 </sheet>
 
@@ -62,10 +65,10 @@
                 <field name="sale_dealer_id"/>
                 <field name="from_date"/>
                 <field name="to_date"/>
-                <field name="shift1_from"/>
-                <field name="shift1_to"/>
-                <field name="shift2_from"/>
-                <field name="shift2_to"/>
+                <field name="shift1_from" optional="show"/>
+                <field name="shift1_to" optional="show"/>
+                <field name="shift2_from" optional="hide"/>
+                <field name="shift2_to" optional="hide"/>
                 <field name="active" readonly="1"/>
             </tree>
         </field>
@@ -88,7 +91,7 @@
             <group expand="0" string="Group By">
                 <filter name="group_dealer" string="Dealer" context="{'group_by': 'dealer_id'}"/>
                 <filter name="group_showroom" string="Showroom" context="{'group_by': 'dealer_showroom_id'}"/>
-                <filter name="group_sale_dealer" string="Sale Dealer" context="{'group_by': 'sale_dealer_id'}"/>
+                <filter name="group_sale_dealer" string="Salesman" context="{'group_by': 'sale_dealer_id'}"/>
             </group>
         </search>
     </field>

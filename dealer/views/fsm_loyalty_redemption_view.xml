@@ -12,7 +12,7 @@
                 <field name="date_time"/>
                 <field name="points_redeemed"/>
                 <field name="amount_paid"/>
-                <field name="state"/>
+                <field name="state" widget="badge" decoration-info="state == 'draft'" decoration-success="state == 'processed'"/>
             </tree>
         </field>
     </record>
@@ -22,34 +22,29 @@
     <field name="model">fsm.loyalty.redemption</field>
     <field name="arch" type="xml">
         <form string="FSM Loyalty Redemption" create="true" edit="true" delete="true">            
+            <header>
+                <button name="action_process" string="Process Redemption" type="object" class="oe_highlight" invisible="state != 'draft'"/>
+                <button name="action_print_loyalty_redemption" string="Print Receipt" type="object" invisible="state != 'processed'"/>
+                <field name="state" widget="statusbar" statusbar_visible="draft,processed"/>
+            </header>
+            <!-- the model refuses any change to a processed redemption, so its fields are shown read-only -->
             <sheet>
-                <group> 
-                    <field name="transaction_reference"/>                   
-                    <field name="dealer_id"/>
-                    <field name="dealer_showroom_id"/>
-                    <field name="salesman_id"/>                    
-                    <field name="date_time"/>
-                    <field name="points_available" readonly="1"/>
-                    <field name="points_redeemed" mode="readonly" decorator="{'readonly': [('state', '=', 'processed')]}"/>
-                    <field name="amount_paid" readonly="1"/>
-                    <field name="payment_reference" mode="readonly" decorator="{'readonly': [('state', '=', 'processed')]}"/>
-                    <field name="notes" mode="readonly" decorator="{'readonly': [('state', '=', 'processed')]}"/>
-                    <field name="state" readonly="1"/>
+                <group>
+                    <group>
+                        <field name="transaction_reference" readonly="state == 'processed'"/>
+                        <field name="date_time" readonly="state == 'processed'"/>
+                        <field name="dealer_id" readonly="state == 'processed'"/>
+                        <field name="dealer_showroom_id" readonly="state == 'processed'"/>
+                        <field name="salesman_id" readonly="state == 'processed'"/>
+                    </group>
+                    <group>
+                        <field name="points_available" readonly="1"/>
+                        <field name="points_redeemed" readonly="state == 'processed'"/>
+                        <field name="amount_paid" readonly="1"/>
+                        <field name="payment_reference" readonly="state == 'processed'"/>
+                        <field name="notes" readonly="state == 'processed'"/>
+                    </group>
                 </group>
-                
-                <!-- Process Redemption Button -->
-                <button name="action_process"
-                        string="Process Redemption"
-                        type="object"
-                        class="btn-primary"
-                        modifiers="{'invisible': [('state', '!=', 'draft')]}"/>
-
-                <!-- Print Receipt Button -->
-                <button name="action_print_loyalty_redemption"
-                        string="Print Receipt"
-                        type="object"
-                        class="btn-secondary"
-                        modifiers="{'invisible': [('state', '!=', 'processed')]}"/>                 
             </sheet>
         </form>
     </field>
@@ -73,7 +68,7 @@
 
     <!-- Action Window -->
     <record id="action_loyalty_redemption" model="ir.actions.act_window">
-        <field name="name">Redemption</field>
+        <field name="name">Redemptions</field>
         <field name="res_model">fsm.loyalty.redemption</field>
         <field name="view_mode">tree,form</field>
         <!-- <field name="view_id" ref="view_fsm_loyalty_redemption_form"/> -->       

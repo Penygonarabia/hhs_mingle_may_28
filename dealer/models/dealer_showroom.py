@@ -34,8 +34,8 @@ class dealerShowroom(models.Model):
     latitude = fields.Float(string="Latitude", digits=(10, 6))
     longitude = fields.Float(string="Longitude", digits=(10, 6))
 
-    sale_dealer_required = fields.Boolean(string="Dealer Salesman Required")
-    sale_dealer_id = fields.Many2one('res.users', string="Dealer Salesman", readonly=True)
+    sale_dealer_required = fields.Boolean(string="Salesman Required")
+    sale_dealer_id = fields.Many2one('res.users', string="Salesman", readonly=True)
     user_id = fields.Many2one('res.users', string='Mobile User')
     from_date = fields.Date(string="From Date", readonly=True)
     to_date = fields.Date(string="To Date", readonly=True)
@@ -64,9 +64,9 @@ class dealerShowroom(models.Model):
     def _check_contact_email(self):
         for rec in self:
             if rec.contact_no and not re.match(r'^\+?\d{10,15}$', rec.contact_no):
-                raise ValidationError("Contact No must be 10 to 15 digits (can start with +).")
+                raise ValidationError(_("Contact No must be 10 to 15 digits (can start with +)."))
             if rec.email and not re.match(r"^[\w\.-]+@[\w\.-]+\.\w{2,4}$", rec.email):
-                raise ValidationError("Invalid Email format.")
+                raise ValidationError(_("Invalid Email format."))
 
     @api.onchange('city')
     def _onchange_city(self):

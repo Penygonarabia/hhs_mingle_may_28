@@ -201,7 +201,7 @@ class dealerShowroomSales(models.Model):
     def action_populate_from_scan(self):
         for rec in self:
             if not rec.attachment_ids:
-                raise UserError("No file detected!\n\n1. Make sure you wait for the file to finish uploading (its name will appear under the Attachments button).\n2. If this is a new record, please Save it first (click the cloud icon at the top) before clicking Auto-Extract.")
+                raise UserError(_("No file detected!\n\n1. Make sure you wait for the file to finish uploading (its name will appear under the Attachments button).\n2. If this is a new record, please Save it first (click the cloud icon at the top) before clicking Auto-Extract."))
             
             # Simple logic to call Ollama for OCR
             import requests
@@ -259,10 +259,10 @@ class dealerShowroomSales(models.Model):
             except Exception as e:
                 if isinstance(e, UserError):
                     raise e
-                raise UserError(f"OCR Processing Error: {str(e)}")
+                raise UserError(_("OCR Processing Error: %s", str(e)))
             
             if not lines_data:
-                raise UserError("OCR failed to extract any readable line items.")
+                raise UserError(_("OCR failed to extract any readable line items."))
             
             # Populate lines
             new_lines = []
@@ -516,11 +516,11 @@ class dealerShowroomSales(models.Model):
         notification = False
         for rec in self:
             if not rec.line_ids:
-                raise UserError("At least one sales line is required.")
+                raise UserError(_("At least one sales line is required."))
             if not any(line.product_id for line in rec.line_ids):
-                raise UserError("At least one product entry must be selected in the sales lines.")
+                raise UserError(_("At least one product entry must be selected in the sales lines."))
             if not rec.attachment_ids and not rec.invoice_attachment:
-                raise UserError("Invoice attachment is mandatory. Please upload your file.")
+                raise UserError(_("Invoice attachment is mandatory. Please upload your file."))
             
             rec.write({
                 'state': 'submitted',
@@ -793,11 +793,11 @@ class dealerShowroomSales(models.Model):
             user_lon = rec.current_longitude or self.env.user.current_longitude
 
             if not user_lat or not user_lon:
-                raise ValidationError("Cannot validate location: dealer coordinates missing.")
+                raise ValidationError(_("Cannot validate location: dealer coordinates missing."))
             if not rec.dealer_showroom_id  or not rec.dealer_showroom_id .latitude or not rec.dealer_showroom_id .longitude:
-                raise ValidationError("Cannot validate location: Showroom coordinates missing.")
+                raise ValidationError(_("Cannot validate location: Showroom coordinates missing."))
             if not rec.city_id:
-                raise ValidationError("Geo-location validation failed: missing city for showroom.")
+                raise ValidationError(_("Geo-location validation failed: missing city for showroom."))
 
             # Compute haversine distance
             distance = haversine(user_lat, user_lon, rec.dealer_showroom_id .latitude, rec.dealer_showroom_id .longitude)
@@ -848,7 +848,7 @@ class dealerShowroomSales(models.Model):
 
     def copy(self, default=None):
         # Prevent record duplication
-        raise models.ValidationError("Duplicate option is disabled for this model.")
+        raise models.ValidationError(_("Duplicate option is disabled for this model."))
 
     # @api.model
     # def search_fetch(self, domain, field_names, offset=0, limit=None, order=None):
@@ -1009,7 +1009,7 @@ class dealerShowroomSales(models.Model):
 
                 if record_date and record_date != today:
                     raise ValidationError(
-                        f"Hi {self.env.user.name}, you can only update today's sales entries ({today})."
+                        _("Hi %s, you can only update today's sales entries (%s).", self.env.user.name, today)
                     )
 
                 # Check hr.attendance for checkout
@@ -1136,11 +1136,11 @@ class dealerShowroomSales(models.Model):
                 record_date = record.date_time.date() if record.date_time else None
                 if record_date != today:
                     raise ValidationError(
-                        f"Hi {self.env.user.name}, you can only delete today's records ({today})."
+                        _("Hi %s, you can only delete today's records (%s).", self.env.user.name, today)
                     )
                 if record.state != 'draft':
                     raise ValidationError(
-                        f"Hi {self.env.user.name}, you cannot delete records that are already {record.state}."
+                        _("Hi %s, you cannot delete records that are already %s.", self.env.user.name, record.state)
                     )
 
             # Adjust actual_qty before deleting
@@ -1277,7 +1277,7 @@ class dealerShowroomSales(models.Model):
                     record_date = rec.date_time.date()  # convert datetime → date
                     if record_date != today:
                         raise ValidationError(
-                            f"Hi {rec.user_id.name}, you can only edit sales entries for today."
+                            _("Hi %s, you can only edit sales entries for today.", rec.user_id.name)
                         )
 
     @api.constrains('is_sales_return', 'notes', 'line_ids')
@@ -1287,11 +1287,11 @@ class dealerShowroomSales(models.Model):
                 pass # Or raise error if mandatory, but wait until submission
             for line in record.line_ids:
                 if not record.is_sales_return and line.qty <= 0:
-                    raise ValidationError("Quantity must be greater than zero.")
+                    raise ValidationError(_("Quantity must be greater than zero."))
                 if record.is_sales_return and line.qty >= 0:
-                    raise ValidationError("For Sales Return, Quantity must be negative and cannot be zero.")
+                    raise ValidationError(_("For Sales Return, Quantity must be negative and cannot be zero."))
             if record.is_sales_return and (not record.notes or not record.notes.strip()):
-                raise ValidationError("Notes are mandatory for Sales Return.")
+                raise ValidationError(_("Notes are mandatory for Sales Return."))
 
     @api.onchange('product_category_id')
     def _onchange_product_category_id(self):
@@ -1513,7 +1513,7 @@ class DealerShowroomSalesLine(models.Model):
                     ('id', '!=', rec.id)
                 ], limit=1)
                 if duplicate:
-                    raise ValidationError(f"The product '{rec.product_id.display_name}' has already been added to this sale. Please update the quantity instead of adding the same item again.")
+                    raise ValidationError(_("The product '%s' has already been added to this sale. Please update the quantity instead of adding the same item again.", rec.product_id.display_name))
 
     @api.constrains('qty', 'product_id', 'sales_id')
     def _check_date_restriction(self):
@@ -1524,7 +1524,7 @@ class DealerShowroomSalesLine(models.Model):
                     record_date = rec.sales_id.date_time.date() if rec.sales_id.date_time else None
                     if record_date and record_date != today:
                         raise ValidationError(
-                            f"Hi {self.env.user.name}, you can only update today's sales entries ({today})."
+                            _("Hi %s, you can only update today's sales entries (%s).", self.env.user.name, today)
                         )
                     
                     # Check hr.attendance for checkout

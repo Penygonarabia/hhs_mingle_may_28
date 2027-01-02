@@ -116,19 +116,19 @@ class dealerShopStatus(models.Model):
 
                 # Check coordinates exist
                 if not user_lat or not user_lon:
-                    raise ValidationError("Cannot validate location: dealer coordinates missing.")
+                    raise ValidationError(_("Cannot validate location: dealer coordinates missing."))
                 if (
                         not rec.dealer_showroom_id
                         or not rec.dealer_showroom_id.latitude
                         or not rec.dealer_showroom_id.longitude
                     ):
                         raise ValidationError(
-                            "Cannot validate location: Showroom coordinates missing."
+                            _("Cannot validate location: Showroom coordinates missing.")
                         )
 
                 # Optional: check city/district presence
                 if not rec.city_id:
-                    raise ValidationError("Geo-location validation failed: missing city for showroom.")
+                    raise ValidationError(_("Geo-location validation failed: missing city for showroom."))
 
                 # Haversine distance check
                 R = 6371000
@@ -145,7 +145,7 @@ class dealerShopStatus(models.Model):
 
                 if distance > wfo_radius:
                     raise ValidationError(
-                        f"You cannot enter sales. You are not in a valid location (distance {distance:.2f} m)."
+                        _("You cannot enter sales. You are not in a valid location (distance %.2f m).", distance)
                     )
 
     # @api.model
@@ -225,7 +225,7 @@ class dealerShopStatus(models.Model):
             for rec in self:
                 if rec.date_time and rec.date_time.date() != today:
                     raise ValidationError(
-                        f"Hi {rec.user_id.name}, you can only edit sales entries for today."
+                        _("Hi %s, you can only edit sales entries for today.", rec.user_id.name)
                     )
         return super().write(vals)
 

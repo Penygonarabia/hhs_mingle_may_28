@@ -1,6 +1,6 @@
 {
     'name': 'Dealer Management',
-    'version': '1.0.1',
+    'version': '1.0.3',
     'category': 'Sales',
     'summary': 'Manage dealer assignments, dealers, and showrooms',
     'description': """
@@ -72,7 +72,9 @@ This module allows you to:
             'dealer/static/src/css/custom.css',
             'dealer/static/src/css/pivot_fix.css',   
             'dealer/static/src/js/hide_user_menu.js',
-            'dealer/static/src/js/pivot_patch.js',                                 
+            'dealer/static/src/js/pivot_patch.js',
+            'dealer/static/src/js/fsm_web.js',
+            'dealer/static/src/scss/fsm_web.scss',                                 
         ],
         'web.assets_frontend': [
             'dealer/static/src/css/custom.css',                  

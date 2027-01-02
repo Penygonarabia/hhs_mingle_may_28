@@ -235,7 +235,7 @@ msgstr "تم الحفظ الساعة %s"
 #: code:addons/hhs_floor_salesman_mobile/static/src/fs_form.js:0
 #, python-format
 msgid "Press Submit when the sale is complete."
-msgstr "اضغط Submit عند اكتمال البيع."
+msgstr "اضغط \"إرسال\" عند اكتمال البيع."
 
 #. module: hhs_floor_salesman_mobile
 #. odoo-javascript

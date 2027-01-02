@@ -33,7 +33,7 @@
     .o_hhs_fs_row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .o_hhs_fs_title { font-size: 16px; font-weight: 600; min-width: 0; }
     .o_hhs_fs_muted { font-size: 13px; color: $fs-muted; }
-    .o_hhs_fs_notes { font-size: 14px; white-space: pre-line; }
+    .o_hhs_fs_notes { font-size: 14px; white-space: pre-line; text-align: left; } // on the card's own side; "dir" in the view keeps an English full stop at the end of its sentence
     .o_hhs_fs_reason { margin-top: 4px; padding: 8px 10px; border-radius: 10px; background: #fdeeee; font-size: 13px; color: $fs-red; }
     // the web list's own status colours, as a soft label
     .o_hhs_fs_card .badge { @include fs-badge; }

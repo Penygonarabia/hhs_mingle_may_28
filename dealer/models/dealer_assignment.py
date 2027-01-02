@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 from datetime import date
 
@@ -18,7 +18,7 @@ class dealerAssignment(models.Model):
         'res.partner', string='Dealer', domain=[('dealersalesman_required', '=', True)], required=True, tracking=True
     )
     dealer_showroom_id = fields.Many2one('dsales.showroom', string='Dealer Showroom', required=True)
-    sale_dealer_id = fields.Many2one('res.users', string='Floor Salesman', required=True)
+    sale_dealer_id = fields.Many2one('res.users', string='Salesman', required=True)
 
     available_sale_dealer_ids = fields.Many2many(
         'res.users',
@@ -98,13 +98,13 @@ class dealerAssignment(models.Model):
         today = date.today()
         for rec in self:
             if rec.from_date and rec.from_date < today:
-                raise ValidationError("From Date must be today or a future date.")
+                raise ValidationError(_("From Date must be today or a future date."))
 
     @api.constrains('from_date', 'to_date')
     def _check_date_range(self):
         for rec in self:
             if rec.from_date and rec.to_date and rec.from_date > rec.to_date:
-                raise ValidationError("From Date must be earlier than To Date.")
+                raise ValidationError(_("From Date must be earlier than To Date."))
 
     @api.constrains('shift1_from', 'shift1_to', 'shift2_from', 'shift2_to')
     def _check_shift_order(self):
@@ -119,16 +119,16 @@ class dealerAssignment(models.Model):
             s2f, s2t = to_minutes(rec.shift2_from), to_minutes(rec.shift2_to)
 
             if s1f is None or s1t is None:
-                raise ValidationError("Shift 1 'From' and 'To' are required.")
+                raise ValidationError(_("Shift 1 'From' and 'To' are required."))
             if s1t <= s1f:
-                raise ValidationError("Shift 1 'To' must be after 'From'.")
+                raise ValidationError(_("Shift 1 'To' must be after 'From'."))
             if s2f and s2t:
                 if s2t <= s2f:
-                    raise ValidationError("Shift 2 'To' must be after 'From'.")
+                    raise ValidationError(_("Shift 2 'To' must be after 'From'."))
                 if s2f < s1t:
-                    raise ValidationError("Shift 2 must start after Shift 1 ends.")
+                    raise ValidationError(_("Shift 2 must start after Shift 1 ends."))
             elif s2t and not s2f:
-                raise ValidationError("Shift 2 'From' is required if 'To' is provided.")
+                raise ValidationError(_("Shift 2 'From' is required if 'To' is provided."))
 
     # -------------------------
     # Helper methods

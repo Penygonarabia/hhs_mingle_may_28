@@ -17,7 +17,7 @@
 </record>
 
 <record id="action_fsm_loyalty_audit_stmt_filter_wizard" model="ir.actions.act_window">
-    <field name="name">Filter Loyalty Audits Statement</field>
+    <field name="name">Loyalty Points Statement</field>
     <field name="res_model">fsm.loyalty.audit.stmt.filter.wizard</field>
     <field name="view_mode">form</field>
     <field name="target">new</field>

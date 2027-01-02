@@ -1,4 +1,4 @@
-from odoo import models, fields, api
+from odoo import models, fields, api, _
 from odoo.exceptions import ValidationError
 
 class ProductSize(models.Model):
@@ -25,7 +25,7 @@ class ProductSize(models.Model):
                 ('capacity', '=ilike', rec.capacity),
             ], limit=1)
             if duplicate:
-                raise ValidationError("A capacity with this Code and capacity already exists (case-insensitive match).")
+                raise ValidationError(_("A capacity with this Code and capacity already exists (case-insensitive match)."))
 
     def name_get(self):
         result = []

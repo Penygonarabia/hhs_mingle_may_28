@@ -13,7 +13,7 @@
                 <field name="qty" digits="[16, 0]"/>
                 <field name="loyalty_points"/>
                 <field name="amount_paid"/>
-                <field name="notes"/>
+                <field name="notes" optional="show"/>
             </tree>
         </field>
     </record>

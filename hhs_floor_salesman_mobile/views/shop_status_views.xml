@@ -20,7 +20,7 @@
                                 <strong class="o_hhs_fs_title"><t t-esc="luxon.DateTime.fromISO(record.date_time.raw_value).toFormat('d MMM yyyy, HH:mm')"/></strong>
                                 <span t-if="record.priority.raw_value" class="badge rounded-pill text-bg-warning"><i class="fa fa-flag" role="img" aria-label="Priority"/> Priority</span>
                             </div>
-                            <div class="o_hhs_fs_notes o_hhs_fs_wide"><t t-esc="record.notes.value"/></div>
+                            <div class="o_hhs_fs_notes o_hhs_fs_wide" dir="auto"><t t-esc="record.notes.value"/></div>
                             <div class="o_hhs_fs_muted o_hhs_fs_wide"><i class="fa fa-paperclip" role="img" aria-label="Attachments"/> <t t-esc="record.attachment_ids.raw_value.length"/></div>
                         </div>
                     </t>
