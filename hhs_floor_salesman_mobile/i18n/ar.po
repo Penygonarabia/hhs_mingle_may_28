@@ -93,8 +93,8 @@ msgstr "تحديث جديد"
 #. odoo-javascript
 #: code:addons/hhs_floor_salesman_mobile/static/src/fs_templates.xml:0
 #, python-format
-msgid "Points entered"
-msgstr "النقاط المدخلة"
+msgid "Approved points"
+msgstr "النقاط المعتمدة"
 
 #. module: hhs_floor_salesman_mobile
 #. odoo-javascript

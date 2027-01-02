@@ -492,6 +492,8 @@ $fs-clear: calc(80px + env(safe-area-inset-bottom)); // the bottom bar
 
         // calendar
         .o_datetime_picker { width: 100%; padding: 8px !important; border-radius: 14px; background: #fff; }
+        // the long Arabic day names made the calendar wider than the phone, which hid Friday
+        .o_day_of_week_cell { min-width: 0; }
         .o_selected::before { background: none !important; box-shadow: none !important; }
         .o_datetime_buttons { position: sticky !important; bottom: 0; z-index: 1; background: #fff; width: 100% !important; height: auto !important; padding: 0 !important; margin: 0 !important; }
         .o_datetime_buttons:has(.btn-secondary):not(:last-child) { display: none; } // Close does the same as Apply and the cross
@@ -599,5 +601,55 @@ $fs-clear: calc(80px + env(safe-area-inset-bottom)); // the bottom bar
         thead th { background: $fs-soft !important; }
         th, td { padding-block: 10px !important; padding-inline-end: 12px !important; color: $fs-text; } // the start padding shows the level
         th i { color: $fs-teal; }
+    }
+}
+
+// Arabic. crm_commercial/static/src/css/rtl_support.css asks for right to left, but Odoo mirrors every
+// stylesheet for Arabic, that one too, so it arrives as left to right and turns these pages back.
+// This takes it back on the salesman's pages only. The ignore mark keeps Odoo from mirroring this part;
+// "start", "end" and "inline" follow the direction by themselves and are never mirrored.
+$fs-rtl: "rtl !important #{'/*rtl:ignore*/'}";
+$fs-ltr: "ltr !important #{'/*rtl:ignore*/'}";
+$fs-right: "right !important #{'/*rtl:ignore*/'}";
+
+html[dir="rtl"]:has(> body.o_rtl.o_hhs_fs) { direction: unquote($fs-rtl); }
+html body.o_rtl.o_hhs_fs {
+    &,
+    .o_main_navbar,
+    .o_control_panel,
+    .o_form_view,
+    .o_form_view .o_form_statusbar,
+    .o_form_view .o_inner_group,
+    .o_list_renderer table { direction: unquote($fs-rtl); }
+    &,
+    .o_form_view,
+    .o_form_view .o_inner_group,
+    .o_form_view .o_td_label,
+    .o_form_view .oe_title,
+    .o_horizontal_separator,
+    .o_list_renderer table,
+    .o_main_navbar .dropdown-menu,
+    .dropdown-menu,
+    .dropdown-item { text-align: start !important; }
+    .o_list_renderer :is(th, td):not(.o_list_number, .o_list_number_th) { text-align: start !important; }
+    .o_list_renderer :is(.o_list_number, .o_list_number_th), .o_field_monetary { direction: unquote($fs-ltr); text-align: unquote($fs-right); }
+
+    .o_main_navbar .o_menu_systray { margin-inline: auto 0 !important; }
+    .o_form_view .o_statusbar_status { margin-inline: auto 0 !important; }
+    .o_form_view .o_statusbar_buttons { margin-inline: 0 auto !important; }
+    .modal-header .btn-close { margin-inline: auto -8px !important; }
+    // a minus stays in front of its number
+    :is(.o_hhs_fs_card, .o_hhs_fs_totals) b { display: inline-block; direction: unquote($fs-ltr); }
+
+    @media (max-width: 767.98px) {
+        .o_datetime_picker .o_day_of_week_cell:not(#_) { font-size: 11px !important; } // each day name inside its own column
+        // the statement: the caption in Arabic, to the right of its number
+        &.o_hhs_fs_loyalty .o_list_view .o_list_renderer:not(#_) td.o_data_cell {
+            &:is([name="qty"], [name="amount_paid"], [name="loyalty_points"]) { display: flex !important; flex-direction: row-reverse; align-items: baseline; gap: 4px; }
+            &::before, &::after { direction: unquote($fs-rtl); }
+            &[name="qty"]::before { content: "الكمية:"; }
+            &[name="amount_paid"]::before { content: "المدفوع:"; }
+            &[name="loyalty_points"]::after { content: "نقطة"; }
+        }
     }
 }

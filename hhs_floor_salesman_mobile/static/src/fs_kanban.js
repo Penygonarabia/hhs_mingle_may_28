@@ -58,9 +58,10 @@ export class FsHead extends Component {
             ["date_time", ">=", serializeDateTime(start)],
             ["date_time", "<", serializeDateTime(start.plus({ days: 1 }))],
         ], {
-            specification: { total_qty: {}, line_ids: { fields: { fsm_loyalty_points: {} } } },
+            specification: { state: {}, total_qty: {}, line_ids: { fields: { fsm_loyalty_points: {} } } },
         });
-        const lines = records.flatMap((r) => r.line_ids);
+        // as in the loyalty statement, a sale or a return gives or takes points only once it is approved
+        const lines = records.filter((r) => r.state === "approved").flatMap((r) => r.line_ids);
         lastToday = {
             day: start.toISODate(),
             sales: records.length,

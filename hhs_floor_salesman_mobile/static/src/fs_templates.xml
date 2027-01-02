@@ -20,7 +20,7 @@
             <div t-if="isSales" class="o_hhs_fs_stats">
                 <div><b t-esc="today.sales"/><span>Invoices today</span></div>
                 <div><b t-esc="today.qty"/><span>Units today</span></div>
-                <div><b t-esc="today.points"/><span>Points entered</span></div>
+                <div><b t-esc="today.points"/><span>Approved points</span></div>
             </div>
         </div>
         <div t-if="isSales" class="o_hhs_fs_chips" t-ref="chips">

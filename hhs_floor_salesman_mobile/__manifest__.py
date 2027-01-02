@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     "name": "HHS Floor Salesman Mobile",
-    "version": "17.0.1.30.0",
+    "version": "17.0.1.32.0",
     "category": "Sales",
     "summary": "Phone design for Update Sales and Update Shop Status; the dealer module's rules are unchanged",
     "author": "HHS",
