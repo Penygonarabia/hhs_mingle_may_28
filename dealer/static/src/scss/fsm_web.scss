@@ -1,0 +1,90 @@
+// The Floor Salesman pages on a computer. The mark o_fsm_web is set by fsm_web.js.
+// :not(#_) lifts these rules above the long ones of the shared theme, which stays as it is.
+$fsm-teal: #2b777b;
+$fsm-tint: #dff1f3;
+
+@media (min-width: 768px) {
+    html.o_fsm_web {
+        // the page itself never scrolls: only the list, form or report inside it
+        overflow: hidden;
+        .o_fullscreen_indication { position: fixed !important; }
+        .content-wrapper-bits:not(#_) {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            > * { flex: 0 0 auto; }
+            > .o_action_manager { flex: 1 1 0; min-height: 0; height: auto; overflow: hidden; }
+        }
+        // a form keeps its content one level deeper than a list
+        .o_action_manager > .o_action:not(#_), .o_action_manager .o_form_view_container:not(#_) {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            padding-bottom: 0 !important;
+            overflow: hidden;
+            > .o_control_panel { flex: 0 0 auto; }
+            > .o_content {
+                flex: 1 1 0;
+                min-height: 0;
+                height: auto;
+                max-height: none;
+                margin-bottom: 0;
+            }
+        }
+
+        // lists: a heading or value too long for its column goes to a second line instead of being cut
+        .o_list_view .o_list_table:not(#_) {
+            letter-spacing: normal;
+            th, td { letter-spacing: normal; }
+            > thead > tr > th {
+                padding: 10px 8px;
+                max-width: none !important;
+                vertical-align: middle;
+                white-space: normal !important;
+                span, .o_list_number_th { white-space: normal !important; overflow: visible; text-overflow: clip; }
+            }
+            > tbody > tr.o_data_row > td.o_data_cell {
+                white-space: normal !important;
+                padding: 11px 8px;
+                overflow-wrap: break-word;
+                text-overflow: clip;
+                &[name*="date"], &.o_list_number { white-space: nowrap !important; }
+                vertical-align: middle;
+                .badge { max-width: none; overflow: visible; }
+            }
+        }
+
+        // the lists themselves, not the item lines inside a form: columns as wide as their words need
+        .o_action > .o_content > .o_list_renderer > .o_list_table:not(#_), .o_fsm_lines .o_list_table:not(#_) {
+            table-layout: auto !important;
+            > thead > tr > th { width: auto !important; min-width: 0 !important; }
+            > thead > tr > th:first-child { width: 1% !important; } // no wider than its content; the others share the rest
+            > tbody > tr.o_data_row > td.o_data_cell { overflow-wrap: normal; min-width: 0 !important; }
+        }
+
+        // forms: a narrower name column leaves room for the value, and the two stand on one line
+        .o_form_view .o_inner_group:not(#_) {
+            .o_wrap_label { min-width: 165px; padding-right: 4px; letter-spacing: normal;
+                .o_form_label { letter-spacing: normal; padding-right: 0; margin-right: 0; }
+            }
+            .o_wrap_input { align-self: center; }
+        }
+
+        // colours that can be read
+        .o_control_panel_navigation .o_pager_counter:not(#_) { background-color: $fsm-teal !important; color: #fff !important; }
+        .o_statusbar_status .o_arrow_button:not(#_) {
+            color: #24585b !important;
+            &.o_arrow_button_current {
+                background-color: $fsm-teal !important;
+                color: #fff !important;
+                &::after { border-left-color: $fsm-teal; }
+            }
+        }
+        .o_notebook .nav-tabs .nav-link.active:not(#_) { background: $fsm-teal !important; color: #fff !important; }
+        .badge.text-bg-success:not(#_) { background-color: #1c7a52 !important; color: #fff !important; }
+        .badge.text-bg-danger:not(#_) { background-color: #b3363e !important; color: #fff !important; }
+        .badge.text-bg-info:not(#_) { background-color: #1f6f8b !important; color: #fff !important; }
+        .content-wrapper-bits .btn:is(.btn-secondary, .btn-outline-primary):not(.o_arrow_button):not(#_):not(:hover):not(:focus):not(:active) { color: $fsm-teal !important; border-color: $fsm-teal !important; }
+    }
+}

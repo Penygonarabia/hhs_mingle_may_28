@@ -1,0 +1,2982 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* dealer
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 17.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "<strong>Date</strong>"
+msgstr "<strong>التاريخ</strong>"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "<strong>Dealer</strong>"
+msgstr "<strong>الوكيل</strong>"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_kanban_dealer_showroom_sales_mobile
+msgid "<strong>Reason:</strong>"
+msgstr "<strong>السبب:</strong>"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "<strong>Reference</strong>"
+msgstr "<strong>المرجع</strong>"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "<strong>Salesman</strong>"
+msgstr "<strong>مندوب المبيعات</strong>"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/size_master.py:0
+#, python-format
+msgid "A capacity with this Code and capacity already exists (case-insensitive match)."
+msgstr "توجد سعة بنفس الرمز والقيمة من قبل."
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_dsales_assignment
+msgid "ASSIGN SALESMAN"
+msgstr "تعيين مندوب المبيعات"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__message_needaction
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__message_needaction
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__message_needaction
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__message_needaction
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__message_needaction
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__message_needaction
+msgid "Action Needed"
+msgstr "إجراء مطلوب"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__active
+msgid "Active"
+msgstr "نشط"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_assignment
+msgid "Active Assignments"
+msgstr "التعيينات النشطة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__activity_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__activity_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__activity_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__activity_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__activity_ids
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__activity_ids
+msgid "Activities"
+msgstr "الأنشطة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__activity_exception_decoration
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__activity_exception_decoration
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__activity_exception_decoration
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__activity_exception_decoration
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__activity_exception_decoration
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "زخرفة استثناء النشاط"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__activity_state
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__activity_state
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__activity_state
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__activity_state
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__activity_state
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__activity_state
+msgid "Activity State"
+msgstr "حالة النشاط"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__activity_type_icon
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__activity_type_icon
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__activity_type_icon
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__activity_type_icon
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__activity_type_icon
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "أيقونة نوع النشاط"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__actual_qty
+msgid "Actual Qty"
+msgstr "الكمية الفعلية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__actual_qty
+msgid "Actual Quantity"
+msgstr "الكمية الفعلية"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#: model:ir.model,name:dealer.model_dealer_sales_line_wizard
+#: model_terms:ir.ui.view,arch_db:dealer.dealer_sales_line_wizard_form
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales
+#, python-format
+msgid "Add Item"
+msgstr "إضافة صنف"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__address
+msgid "Address"
+msgstr "العنوان"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__amount_paid
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__amount_paid
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "Amount Paid"
+msgstr "المبلغ المدفوع"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__applied_multiplier
+msgid "Applied Multiplier"
+msgstr "المضاعف المطبق"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_audit_filter_wizard
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_audit_stmt_filter_wizard
+msgid "Apply"
+msgstr "تطبيق"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales
+msgid "Approval Details"
+msgstr "تفاصيل الاعتماد"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+msgid "Approve"
+msgstr "اعتماد"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_approve_shop_sales
+#: model:ir.ui.menu,name:dealer.menu_dealer_approve_shop_sales_New
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+#: model_terms:ir.ui.view,arch_db:dealer.view_tree_dealer_showroom_sales_approval
+msgid "Approve Shop Sales"
+msgstr "اعتماد مبيعات المعرض"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_dsales_showroom_sales_approve_wizard
+msgid "Approve Shop Sales Wizard"
+msgstr "معالج اعتماد مبيعات المعرض"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dsales_showroom_sales__state__approved
+msgid "Approved"
+msgstr "معتمد"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__approved_by
+msgid "Approved By"
+msgstr "اعتمد بواسطة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__approved_date
+msgid "Approved Date"
+msgstr "تاريخ الاعتماد"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__04
+msgid "April"
+msgstr "أبريل"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_dealer_assignment
+#: model:ir.ui.menu,name:dealer.menu_dealer_assignment_action
+msgid "Assign Salesman"
+msgstr "تعيين مندوب المبيعات"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "At least one product entry must be selected in the sales lines!"
+msgstr "يجب اختيار منتج واحد على الأقل في بنود البيع!"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "At least one product entry must be selected in the sales lines."
+msgstr "يجب اختيار منتج واحد على الأقل في بنود البيع."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "At least one sales entry (line) is required!"
+msgstr "يلزم إدخال بند بيع واحد على الأقل!"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "At least one sales line is required."
+msgstr "يلزم إدخال بند بيع واحد على الأقل."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+msgid "Attached File"
+msgstr "الملف المرفق"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+msgid "Attached Files"
+msgstr "الملفات المرفقة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__message_attachment_count
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__message_attachment_count
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__message_attachment_count
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__message_attachment_count
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__message_attachment_count
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__message_attachment_count
+msgid "Attachment Count"
+msgstr "عدد المرفقات"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__invoice_attachment_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__invoice_attachment_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__invoice_attachment_name
+msgid "Attachment Name"
+msgstr "اسم المرفق"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__attachment_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__attachment_ids
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_form
+msgid "Attachments"
+msgstr "المرفقات"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__invoice_attachments_html
+msgid "Attachments Gallery"
+msgstr "معرض المرفقات"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__08
+msgid "August"
+msgstr "أغسطس"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales
+msgid "Auto-Extract AI OCR"
+msgstr "استخراج تلقائي بالذكاء الاصطناعي"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__available_sale_dealer_ids
+msgid "Available Dealers"
+msgstr "الوكلاء المتاحون"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__points_available
+msgid "Available Points"
+msgstr "النقاط المتاحة"
+
+#. module: dealer
+#: model:res.groups,name:dealer.group_dealer_backoffice_user
+msgid "Back Office User"
+msgstr "مستخدم المكتب الخلفي"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.dealer_sales_line_wizard_form
+#: model_terms:ir.ui.view,arch_db:dealer.view_dsales_reject_wizard_form
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_audit_filter_wizard
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_audit_stmt_filter_wizard
+#: model_terms:ir.ui.view,arch_db:dealer.view_sales_target_import_wizard
+msgid "Cancel"
+msgstr "إلغاء"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Cannot validate location for dealer '%s': Coordinates missing."
+msgstr "لا يمكن التحقق من موقع الوكيل '%s': الإحداثيات غير موجودة."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Cannot validate location for dealer '%s': No showroom assigned."
+msgstr "لا يمكن التحقق من موقع الوكيل '%s': لم يتم تعيين معرض."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Cannot validate location for dealer '%s': Showroom coordinates missing."
+msgstr "لا يمكن التحقق من موقع الوكيل '%s': إحداثيات المعرض غير موجودة."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_shop_status.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Cannot validate location: Showroom coordinates missing."
+msgstr "لا يمكن التحقق من الموقع: إحداثيات المعرض غير موجودة."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_shop_status.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Cannot validate location: dealer coordinates missing."
+msgstr "لا يمكن التحقق من الموقع: إحداثيات الوكيل غير موجودة."
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_product_size
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__capacity
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__capacity
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__capacity
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__size_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__capacity
+msgid "Capacity"
+msgstr "السعة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__category_id
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_showroom_sales
+msgid "Category"
+msgstr "الفئة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__product_category_name
+msgid "Category Name"
+msgstr "اسم الفئة"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_res_city
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__city
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__city_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__city
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__city_id
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__city_name
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_showroom_search
+msgid "City"
+msgstr "المدينة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__code
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_showroom_tree
+msgid "Code"
+msgstr "الرمز"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_res_config_settings
+msgid "Config Settings"
+msgstr "تهيئة الإعدادات "
+
+#. module: dealer
+#: model:ir.ui.menu,name:dealer.menu_dealer_configuration
+msgid "Configuration"
+msgstr "الإعدادات"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dsales_reject_wizard_form
+msgid "Confirm Reject"
+msgstr "تأكيد الرفض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_confirm_promoter_override__conflict_message
+msgid "Conflict Message"
+msgstr "رسالة التعارض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_confirm_promoter_override__conflicting_assignment_id
+msgid "Conflicting Assignment"
+msgstr "التعيين المتعارض"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_res_partner
+msgid "Contact"
+msgstr "جهة الاتصال"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__contact_no
+msgid "Contact No"
+msgstr "رقم التواصل"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom.py:0
+#, python-format
+msgid "Contact No must be 10 to 15 digits (can start with +)."
+msgstr "يجب أن يتكون رقم التواصل من 10 إلى 15 رقمًا (ويمكن أن يبدأ بعلامة +)."
+
+#. module: dealer
+#: model_terms:ir.actions.act_window,help:dealer.action_product_size
+msgid "Create and manage size master data."
+msgstr "إنشاء بيانات السعات وإدارتها."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_sales_target_import_wizard__create_missing
+msgid "Create missing Dealers / Product Groups / Franchises"
+msgstr "إنشاء الوكلاء ومجموعات المنتجات والفئات غير الموجودة"
+
+#. module: dealer
+#: model_terms:ir.actions.act_window,help:dealer.action_dealer_assignment
+msgid "Create your first dealer assignment."
+msgstr "أنشئ أول تعيين لمندوب."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_confirm_promoter_override__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_reject_wizard__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__create_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__create_uid
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__create_uid
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_filter_summary_wizard__create_uid
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_stmt_filter_wizard__create_uid
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__create_uid
+#: model:ir.model.fields,field_description:dealer.field_sales_target_import_wizard__create_uid
+msgid "Created by"
+msgstr "أنشئ بواسطة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_confirm_promoter_override__create_date
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__create_date
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__create_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__create_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__create_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_reject_wizard__create_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__create_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__create_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__create_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__create_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__create_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__create_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_filter_summary_wizard__create_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_stmt_filter_wizard__create_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__create_date
+#: model:ir.model.fields,field_description:dealer.field_sales_target_import_wizard__create_date
+msgid "Created on"
+msgstr "أنشئ في"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__fsm_loyalty_audit__type__2
+msgid "Credit Note"
+msgstr "إشعار دائن"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__current_latitude
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__current_latitude
+msgid "Current Latitude"
+msgstr "خط العرض الحالي"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__current_longitude
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__current_longitude
+msgid "Current Longitude"
+msgstr "خط الطول الحالي"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__date_time
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__date_time
+msgid "Date"
+msgstr "التاريخ"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__date_time
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__date_time
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__date_time
+msgid "Date & Time"
+msgstr "التاريخ والوقت"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__date_time
+msgid "Date Time"
+msgstr "التاريخ والوقت"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_kanban
+msgid "Date/Time:"
+msgstr "التاريخ والوقت:"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__dealer_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__dealer_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__dealer_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__dealer_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__dealer_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__dealer_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__dealer_id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__dealer_id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__dealer_id
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__dealer_id
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_search
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_showroom_search
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_assignment
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_showroom_sales
+msgid "Dealer"
+msgstr "الوكيل"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_assignment
+msgid "Dealer Assignment"
+msgstr "تعيين الوكيل"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_assignment
+#: model_terms:ir.ui.view,arch_db:dealer.view_tree_dealer_assignment
+msgid "Dealer Assignments"
+msgstr "تعيينات الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__dealer_code
+msgid "Dealer Code"
+msgstr "رمز الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__dealer_conflict
+msgid "Dealer Conflict"
+msgstr "تعارض الوكيل"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_users_form_inherit_dealer
+msgid "Dealer Information"
+msgstr "معلومات الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__dealer_latitude
+msgid "Dealer Latitude"
+msgstr "خط عرض الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__dealer_longitude
+msgid "Dealer Longitude"
+msgstr "خط طول الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__dealer_name
+msgid "Dealer Name"
+msgstr "اسم الوكيل"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Dealer Promotion Multiplier"
+msgstr "مضاعف عرض الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__dealer_promotion_multiplier_required
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__dealer_promotion_multiplier_required
+msgid "Dealer Promotion Multiplier Required"
+msgstr "تفعيل مضاعف عرض الوكيل"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/res_config_settings.py:0
+#, python-format
+msgid "Dealer Promotion: 'From Date' must be less than or equal to 'To Date'."
+msgstr "عرض الوكيل: يجب أن يكون \"من تاريخ\" قبل \"إلى تاريخ\" أو مساويًا له."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__dealer_sales_limit
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__dealer_sales_limit
+msgid "Dealer Sales Limit"
+msgstr "حد مبيعات الوكيل"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_dealer_sales_target
+msgid "Dealer Sales Target"
+msgstr "هدف مبيعات الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_users__dealer_salesman
+#: model:ir.module.category,name:dealer.module_category_dealer
+msgid "Dealer Salesman"
+msgstr "مندوب الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_partner__dealersalesman_required
+#: model:ir.model.fields,field_description:dealer.field_res_users__dealersalesman_required
+msgid "Dealer Salesman Req."
+msgstr "يتطلب مندوب مبيعات"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Dealer Settings"
+msgstr "إعدادات الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__dealer_showroom_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__dealer_showroom_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__dealer_showroom_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__name
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__dealer_showroom_id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__dealer_showroom_id
+#: model:ir.model.fields,field_description:dealer.field_res_partner__dealer_showroom_id
+#: model:ir.model.fields,field_description:dealer.field_res_users__dealer_showroom_id
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_showroom_sales
+msgid "Dealer Showroom"
+msgstr "معرض الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__dealer_showroom_code
+msgid "Dealer Showroom Code"
+msgstr "رمز معرض الوكيل"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_dealer_showroom
+#: model:ir.model,name:dealer.model_dsales_showroom
+#: model:ir.ui.menu,name:dealer.menu_dealer_showroom
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_showroom_tree
+msgid "Dealer Showrooms"
+msgstr "معارض الوكلاء"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__dealer_wfo_radius
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__dealer_wfo_radius
+msgid "Dealer WFO Radius (in meters)"
+msgstr "نطاق موقع عمل الوكيل (بالمتر)"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Dealer is required for Loyalty Audit."
+msgstr "الوكيل مطلوب في سجل نقاط الولاء."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_kanban
+msgid "Dealer:"
+msgstr "الوكيل:"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_dealer_dealer
+#: model:ir.ui.menu,name:dealer.menu_dealer_dealer
+msgid "Dealers"
+msgstr "الوكلاء"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__12
+msgid "December"
+msgstr "ديسمبر"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_users__default_authority
+msgid "Default Authority"
+msgstr "صلاحية الاعتماد الافتراضية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_users__default_authority_id
+msgid "Default Authority ID"
+msgstr "معرف صلاحية الاعتماد الافتراضية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_region__description
+msgid "Description"
+msgstr "الوصف"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_confirm_promoter_override__display_name
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__display_name
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__display_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__display_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__display_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_reject_wizard__display_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__display_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__display_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__display_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__display_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__display_name
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__display_name
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_filter_summary_wizard__display_name
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_stmt_filter_wizard__display_name
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__display_name
+#: model:ir.model.fields,field_description:dealer.field_sales_target_import_wizard__display_name
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__display_name
+msgid "Display Name"
+msgstr "اسم العرض "
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__district_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__district
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__district_id
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_showroom_search
+msgid "District"
+msgstr "الحي"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dsales_showroom_sales__state__draft
+#: model:ir.model.fields.selection,name:dealer.selection__fsm_loyalty_redemption__state__draft
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_redemption_search
+msgid "Draft"
+msgstr "مسودة"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_shop_status.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Duplicate option is disabled for this model."
+msgstr "خيار التكرار غير متاح هنا."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dsales_showroom_sales_line
+msgid "Edit Item"
+msgstr "تعديل الصنف"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__email
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__work_email
+msgid "Email"
+msgstr "البريد الإلكتروني"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__is_sales_return
+msgid "Enable this option to record a sales return. This will allow negative quantities, and Notes will be mandatory."
+msgstr "فعّل هذا الخيار لتسجيل مرتجع مبيعات. سيسمح ذلك بالكميات السالبة وتصبح الملاحظات إلزامية."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Enable this option to validate geo-location during dealer sales operations."
+msgstr "فعّل هذا الخيار للتحقق من الموقع الجغرافي أثناء عمليات بيع الوكيل."
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_hr_config_settings__validate_geo_location
+#: model:ir.model.fields,help:dealer.field_res_config_settings__validate_geo_location
+msgid "Enable this option to validate geo-location during operations."
+msgstr "فعّل هذا الخيار للتحقق من الموقع الجغرافي أثناء العمليات."
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_hr_config_settings__general_promotion_multiplier_required
+#: model:ir.model.fields,help:dealer.field_res_config_settings__general_promotion_multiplier_required
+msgid "Enable this to apply a general promotion multiplier on loyalty points for a selected date range."
+msgstr "فعّل هذا الخيار لتطبيق مضاعف عام على نقاط الولاء خلال فترة محددة."
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_hr_config_settings__dealer_promotion_multiplier_required
+#: model:ir.model.fields,help:dealer.field_res_config_settings__dealer_promotion_multiplier_required
+msgid "Enable this to apply additional multiplier when sales qty in a single invoice crosses the minimum quantity."
+msgstr "فعّل هذا الخيار لتطبيق مضاعف إضافي عندما تتجاوز كمية الفاتورة الواحدة الحد الأدنى."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Enable to apply a general promotion multiplier on loyalty points for a selected date range."
+msgstr "فعّل هذا الخيار لتطبيق مضاعف عام على نقاط الولاء خلال فترة محددة."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Enable to apply additional multiplier when sales qty in a single invoice crosses the minimum quantity."
+msgstr "فعّل هذا الخيار لتطبيق مضاعف إضافي عندما تتجاوز كمية الفاتورة الواحدة الحد الأدنى."
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_hr_config_settings__filter_items_by_dealer_purchases
+#: model:ir.model.fields,help:dealer.field_res_config_settings__filter_items_by_dealer_purchases
+msgid "Enable to filter product items based on what the dealer has previously purchased."
+msgstr "فعّل هذا الخيار لعرض المنتجات التي سبق أن اشتراها الوكيل فقط."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_filter_summary_wizard__end_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_stmt_filter_wizard__end_date
+msgid "End Date"
+msgstr "تاريخ الانتهاء"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dsales_reject_wizard_form
+msgid "Enter reason for rejection..."
+msgstr "أدخل سبب الرفض..."
+
+#. module: dealer
+#: model:ir.model.constraint,message:dealer.constraint_dsales_product_size_code_size_unique
+msgid "Exact same Code and capacity already exist."
+msgstr "يوجد نفس الرمز والسعة من قبل."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__exceeded_qty
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__exceeded_qty
+msgid "Exceeded Quantity"
+msgstr "الكمية الزائدة"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales
+msgid "Extract line items from the uploaded attachments above."
+msgstr "استخراج البنود من المرفقات أعلاه."
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_fsm_loyalty_audit
+msgid "FSM Loyalty Audit"
+msgstr "سجل نقاط الولاء"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__fsm_loyalty_point_value
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__fsm_loyalty_point_value
+msgid "FSM Loyalty Point Value (SR)"
+msgstr "قيمة نقطة الولاء (ريال)"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_fsm_loyalty_redemption
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_redemption_form
+msgid "FSM Loyalty Redemption"
+msgstr "استبدال نقاط الولاء"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/wizard/sales_target_import_wizard.py:0
+#, python-format
+msgid "Failed to read file: %s"
+msgstr "تعذرت قراءة الملف: %s"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__02
+msgid "February"
+msgstr "فبراير"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__scan_file_type
+msgid "File Type"
+msgstr "نوع الملف"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_sales_target_import_wizard__filename
+msgid "Filename"
+msgstr "اسم الملف"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_audit_filter_wizard
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_audit_stmt_filter_wizard
+msgid "Filter Loyalty Audits"
+msgstr "تصفية نقاط الولاء"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__filter_items_by_dealer_purchases
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__filter_items_by_dealer_purchases
+msgid "Filter items based on the dealer's purchases"
+msgstr "عرض الأصناف حسب مشتريات الوكيل"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Filter product items based on the dealer's purchases."
+msgstr "عرض المنتجات حسب مشتريات الوكيل."
+
+#. module: dealer
+#: model:res.groups,name:dealer.group_floor_sales_approval
+msgid "Floor Sales Approval"
+msgstr "اعتماد مبيعات المعرض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_users__floor_sales_approval_auth
+#: model_terms:ir.ui.view,arch_db:dealer.view_users_form_inherit_dealer
+msgid "Floor Sales Invoice Approval Authority"
+msgstr "صلاحية اعتماد فواتير المعرض"
+
+#. module: dealer
+#: model:ir.ui.menu,name:dealer.menu_dealer_root
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Floor Salesman"
+msgstr "مندوب المعرض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__message_follower_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__message_follower_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__message_follower_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__message_follower_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__message_follower_ids
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__message_follower_ids
+msgid "Followers"
+msgstr "المتابعين"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__message_partner_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__message_partner_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__message_partner_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__message_partner_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__message_partner_ids
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "المتابعين (الشركاء) "
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_assignment__activity_type_icon
+#: model:ir.model.fields,help:dealer.field_dsales_product_size__activity_type_icon
+#: model:ir.model.fields,help:dealer.field_dsales_shop_status__activity_type_icon
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__activity_type_icon
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__activity_type_icon
+#: model:ir.model.fields,help:dealer.field_fsm_loyalty_redemption__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr "أيقونة من Font awesome مثال: fa-tasks "
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "For Sales Return, Quantity must be negative and cannot be zero."
+msgstr "في مرتجع المبيعات يجب أن تكون الكمية سالبة ولا تساوي صفرًا."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__franchise_id
+msgid "Franchise"
+msgstr "الفئة الرئيسية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__franchise_code
+msgid "Franchise Code"
+msgstr "رمز الفئة الرئيسية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__franchise_name
+msgid "Franchise Name"
+msgstr "اسم الفئة الرئيسية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__from_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__from_date
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__dealer_promotion_from_date
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__general_promotion_from_date
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__dealer_promotion_from_date
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__general_promotion_from_date
+msgid "From Date"
+msgstr "من تاريخ"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_assignment.py:0
+#, python-format
+msgid "From Date must be earlier than To Date."
+msgstr "يجب أن يكون \"من تاريخ\" قبل \"إلى تاريخ\"."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_assignment.py:0
+#, python-format
+msgid "From Date must be today or a future date."
+msgstr "يجب أن يكون \"من تاريخ\" اليوم أو تاريخًا لاحقًا."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom
+msgid "General Info"
+msgstr "معلومات عامة"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "General Promotion Multiplier"
+msgstr "المضاعف العام للعروض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__general_promotion_multiplier_required
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__general_promotion_multiplier_required
+msgid "General Promotion Multiplier Required"
+msgstr "تفعيل المضاعف العام للعروض"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/res_config_settings.py:0
+#, python-format
+msgid "General Promotion: 'From Date' must be less than or equal to 'To Date'."
+msgstr "العرض العام: يجب أن يكون \"من تاريخ\" قبل \"إلى تاريخ\" أو مساويًا له."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Geo-location validation failed for dealer '%s': Missing city for showroom."
+msgstr "تعذر التحقق من موقع الوكيل '%s': مدينة المعرض غير محددة."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Geo-location validation failed for dealer '%s': You are %.2f meters away, which exceeds the allowed radius of %d meters."
+msgstr "تعذر التحقق من موقع الوكيل '%s': أنت على بعد %.2f متر، وهذا يتجاوز النطاق المسموح وهو %d متر."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_shop_status.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Geo-location validation failed: missing city for showroom."
+msgstr "تعذر التحقق من الموقع: مدينة المعرض غير محددة."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom
+msgid "Google Map"
+msgstr "خريطة جوجل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__google_maps_url
+msgid "Google Maps URL"
+msgstr "رابط خرائط جوجل"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_showroom_sales
+msgid "Group"
+msgstr "المجموعة"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_search
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_assignment
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_showroom_sales
+msgid "Group By"
+msgstr "تجميع حسب"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__group_name
+msgid "Group Name"
+msgstr "اسم المجموعة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__has_message
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__has_message
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__has_message
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__has_message
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__has_message
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__has_message
+msgid "Has Message"
+msgstr "يحتوي على رسالة "
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_showroom_sales
+msgid "Has Notes"
+msgstr "بها ملاحظات"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/hr_attendance.py:0
+#, python-format
+msgid "Hi %s, cannot validate your location — GPS coordinates missing on your user profile."
+msgstr "مرحبًا %s، لا يمكن التحقق من موقعك لأن إحداثيات الموقع غير موجودة في ملفك."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/hr_attendance.py:0
+#, python-format
+msgid "Hi %s, you are not in a valid location.\nYou are %.2f meters away (Allowed: %d m)."
+msgstr "مرحبًا %s، أنت لست في موقع صحيح.\nأنت على بعد %.2f متر (المسموح: %d متر)."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Hi %s, you can only create sales entries for today (%s)."
+msgstr "مرحبًا %s، يمكنك تسجيل مبيعات اليوم فقط (%s)."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_shop_status.py:0
+#, python-format
+msgid "Hi %s, you can only create sales entries for today."
+msgstr "مرحبًا %s، يمكنك تسجيل مبيعات اليوم فقط."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Hi %s, you can only delete today's records (%s)."
+msgstr "مرحبًا %s، يمكنك حذف سجلات اليوم فقط (%s)."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_shop_status.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Hi %s, you can only edit sales entries for today."
+msgstr "مرحبًا %s، يمكنك تعديل مبيعات اليوم فقط."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Hi %s, you can only update today's sales entries (%s)."
+msgstr "مرحبًا %s، يمكنك تحديث مبيعات اليوم فقط (%s)."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Hi %s, you cannot delete records that are already %s."
+msgstr "مرحبًا %s، لا يمكنك حذف سجلات حالتها %s."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_confirm_promoter_override__id
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__id
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__id
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__id
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__id
+#: model:ir.model.fields,field_description:dealer.field_dsales_reject_wizard__id
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_filter_summary_wizard__id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_stmt_filter_wizard__id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__id
+#: model:ir.model.fields,field_description:dealer.field_sales_target_import_wizard__id
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__id
+msgid "ID"
+msgstr "المُعرف"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__activity_exception_icon
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__activity_exception_icon
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__activity_exception_icon
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__activity_exception_icon
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__activity_exception_icon
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__activity_exception_icon
+msgid "Icon"
+msgstr "الأيقونة"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_assignment__activity_exception_icon
+#: model:ir.model.fields,help:dealer.field_dsales_product_size__activity_exception_icon
+#: model:ir.model.fields,help:dealer.field_dsales_shop_status__activity_exception_icon
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__activity_exception_icon
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__activity_exception_icon
+#: model:ir.model.fields,help:dealer.field_fsm_loyalty_redemption__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "الأيقونة للإشارة إلى النشاط المستثنى. "
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_sales_target_import_wizard__create_missing
+msgid "If checked, missing dealers, shops, product groups, subgroups, and franchises will be created automatically."
+msgstr "عند التفعيل يتم إنشاء الوكلاء والمعارض والمجموعات والفئات غير الموجودة تلقائيًا."
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_assignment__message_needaction
+#: model:ir.model.fields,help:dealer.field_dsales_product_size__message_needaction
+#: model:ir.model.fields,help:dealer.field_dsales_shop_status__message_needaction
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__message_needaction
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__message_needaction
+#: model:ir.model.fields,help:dealer.field_fsm_loyalty_redemption__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "إذا كان محددًا، فهناك رسائل جديدة عليك رؤيتها. "
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_assignment__message_has_error
+#: model:ir.model.fields,help:dealer.field_dsales_assignment__message_has_sms_error
+#: model:ir.model.fields,help:dealer.field_dsales_product_size__message_has_error
+#: model:ir.model.fields,help:dealer.field_dsales_product_size__message_has_sms_error
+#: model:ir.model.fields,help:dealer.field_dsales_shop_status__message_has_error
+#: model:ir.model.fields,help:dealer.field_dsales_shop_status__message_has_sms_error
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__message_has_error
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__message_has_sms_error
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__message_has_error
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__message_has_sms_error
+#: model:ir.model.fields,help:dealer.field_fsm_loyalty_redemption__message_has_error
+#: model:ir.model.fields,help:dealer.field_fsm_loyalty_redemption__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "إذا كان محددًا، فقد حدث خطأ في تسليم بعض الرسائل."
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dsales_showroom_sales__scan_file_type__image
+msgid "Image"
+msgstr "صورة"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_sales_target_import_wizard
+msgid "Import"
+msgstr "استيراد"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_sales_target_import_wizard
+#: model:ir.ui.menu,name:dealer.menu_sales_target_import
+msgid "Import Sales Targets"
+msgstr "استيراد أهداف المبيعات"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_sales_target_import_wizard
+msgid "Import Sales Targets from Excel/CSV"
+msgstr "استيراد أهداف المبيعات من Excel/CSV"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/wizard/sales_target_import_wizard.py:0
+#, python-format
+msgid "Import successful"
+msgstr "تم الاستيراد بنجاح"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/fsm_loyalty_redemption.py:0
+#, python-format
+msgid "Insufficient loyalty points."
+msgstr "نقاط الولاء غير كافية."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_res_config_settings_inherit_interface
+msgid "Interface Settings"
+msgstr "إعدادات الربط"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom.py:0
+#, python-format
+msgid "Invalid Email format."
+msgstr "صيغة البريد الإلكتروني غير صحيحة."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Invalid assignment / dealer for this sales entry."
+msgstr "التعيين أو الوكيل غير صحيح لهذا البيع."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Invalid date_time format."
+msgstr "صيغة التاريخ والوقت غير صحيحة."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__invoice_attachment
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__invoice_attachment
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales
+msgid "Invoice Attachment"
+msgstr "مرفق الفاتورة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__invoice_no
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__invoice_id
+msgid "Invoice No"
+msgstr "رقم الفاتورة"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Invoice Number must be unique! Duplicate found: %s"
+msgstr "يجب ألا يتكرر رقم الفاتورة! الرقم المكرر: %s"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__invoice_attachment
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+msgid "Invoice Scan Copy"
+msgstr "صورة الفاتورة"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Invoice attachment is mandatory. Please upload your file before saving."
+msgstr "مرفق الفاتورة إلزامي. يرجى رفع الملف قبل الحفظ."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Invoice attachment is mandatory. Please upload your file."
+msgstr "مرفق الفاتورة إلزامي. يرجى رفع الملف."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__message_is_follower
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__message_is_follower
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__message_is_follower
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__message_is_follower
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__message_is_follower
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__message_is_follower
+msgid "Is Follower"
+msgstr "متابع"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__line_ids
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+msgid "Item Details"
+msgstr "تفاصيل الأصناف"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__01
+msgid "January"
+msgstr "يناير"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__07
+msgid "July"
+msgstr "يوليو"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__06
+msgid "June"
+msgstr "يونيو"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_confirm_promoter_override__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_reject_wizard__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__write_uid
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__write_uid
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__write_uid
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_filter_summary_wizard__write_uid
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_stmt_filter_wizard__write_uid
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__write_uid
+#: model:ir.model.fields,field_description:dealer.field_sales_target_import_wizard__write_uid
+msgid "Last Updated by"
+msgstr "آخر تحديث بواسطة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_confirm_promoter_override__write_date
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__write_date
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__write_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__write_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__write_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_reject_wizard__write_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__write_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__write_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__write_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__write_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__write_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__write_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_filter_summary_wizard__write_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_stmt_filter_wizard__write_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__write_date
+#: model:ir.model.fields,field_description:dealer.field_sales_target_import_wizard__write_date
+msgid "Last Updated on"
+msgstr "آخر تحديث في"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__latitude
+msgid "Latitude"
+msgstr "خط العرض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__limit_qty
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__limit_qty
+msgid "Limit Quantity"
+msgstr "الكمية المسموحة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__line_id
+msgid "Line"
+msgstr "البند"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__location
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__location_id
+msgid "Location"
+msgstr "الموقع"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__longitude
+msgid "Longitude"
+msgstr "خط الطول"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_audit_pivot
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_audit_pivot_mob
+msgid "Loyalty Analysis"
+msgstr "تحليل الولاء"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_fsm_loyalty_audit_filter_summary_wizard
+msgid "Loyalty Audit Filter Summary Wizard"
+msgstr "تصفية ملخص نقاط الولاء"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_fsm_loyalty_audit_stmt_filter_wizard
+msgid "Loyalty Audit Statement Filter Wizard"
+msgstr "تصفية كشف نقاط الولاء"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_fsm_loyalty_audit_pivot
+#: model:ir.ui.menu,name:dealer.menu_fsm_loyalty_analysis
+msgid "Loyalty Point Analysis"
+msgstr "تحليل نقاط الولاء"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__loyalty_points
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__fsm_loyalty_points
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__fsm_loyalty_points
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__loyalty_points
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dsales_showroom_sales_line
+msgid "Loyalty Points"
+msgstr "نقاط الولاء"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_fsm_loyalty_audit
+#: model:ir.ui.menu,name:dealer.menu_fsm_loyalty_audit
+msgid "Loyalty Points Audit"
+msgstr "سجل نقاط الولاء"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_fsm_loyalty_audit_stmt_filter_wizard
+#: model:ir.actions.act_window,name:dealer.action_fsm_loyalty_mob
+#: model:ir.ui.menu,name:dealer.menu_fsm_loyalty_audit_Wiz_mob
+msgid "Loyalty Points Statement"
+msgstr "كشف نقاط الولاء"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_fsm_loyalty_audit_filter_summary_wizard
+#: model:ir.actions.act_window,name:dealer.action_fsm_loyalty_audit_pivot_mob
+#: model:ir.ui.menu,name:dealer.menu_fsm_loyalty_analysis_mob
+msgid "Loyalty Points Summary"
+msgstr "ملخص نقاط الولاء"
+
+#. module: dealer
+#: model:ir.actions.report,name:dealer.action_fsm_loyalty_redemption_report
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "Loyalty Redemption Receipt"
+msgstr "إيصال استبدال النقاط"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_redemption_tree
+msgid "Loyalty Redemptions"
+msgstr "استبدالات النقاط"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_product_product__fsm_loyalty_points
+#: model:ir.model.fields,help:dealer.field_product_template__fsm_loyalty_points
+msgid "Loyalty points earned per unit sale"
+msgstr "نقاط الولاء لكل وحدة مباعة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__make_interface_code_mandatory
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__make_interface_code_mandatory
+msgid "Make the interface code mandatory"
+msgstr "جعل رمز الربط إلزاميًا"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__03
+msgid "March"
+msgstr "مارس"
+
+#. module: dealer
+#: model:ir.actions.server,name:dealer.action_mass_approve_sales
+msgid "Mass Approve"
+msgstr "اعتماد جماعي"
+
+#. module: dealer
+#: model:ir.actions.server,name:dealer.action_mass_reject_sales
+msgid "Mass Reject"
+msgstr "رفض جماعي"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_hr_config_settings__dealer_sales_limit
+#: model:ir.model.fields,help:dealer.field_res_config_settings__dealer_sales_limit
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Maximum sales limit for dealer customers (e.g. 100)."
+msgstr "الحد الأقصى للمبيعات لعملاء الوكلاء (مثال: 100)."
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_hr_config_settings__retailer_sales_limit
+#: model:ir.model.fields,help:dealer.field_res_config_settings__retailer_sales_limit
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Maximum sales limit for retailer customers (e.g. 25)."
+msgstr "الحد الأقصى للمبيعات لعملاء التجزئة (مثال: 25)."
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__05
+msgid "May"
+msgstr "مايو"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__message_has_error
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__message_has_error
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__message_has_error
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__message_has_error
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__message_has_error
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__message_has_error
+msgid "Message Delivery error"
+msgstr "خطأ في تسليم الرسائل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__message_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__message_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__message_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__message_ids
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__message_ids
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__message_ids
+msgid "Messages"
+msgstr "الرسائل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__dealer_promotion_min_qty
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__dealer_promotion_min_qty
+msgid "Min Qty"
+msgstr "أقل كمية"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_hr_config_settings__dealer_promotion_min_qty
+#: model:ir.model.fields,help:dealer.field_res_config_settings__dealer_promotion_min_qty
+msgid "Minimum quantity threshold in a single invoice to trigger the dealer multiplier."
+msgstr "أقل كمية في الفاتورة الواحدة لتطبيق مضاعف الوكيل."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__mobile
+msgid "Mobile"
+msgstr "الجوال"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__mobile_no
+msgid "Mobile No"
+msgstr "رقم الجوال"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__user_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__user_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__user_id
+#: model:res.groups,name:dealer.group_dealer_user
+msgid "Mobile User"
+msgstr "مستخدم الجوال"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__product_id
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__product_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__product_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__product_id
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+#: model_terms:ir.ui.view,arch_db:dealer.view_sales_target_tree
+msgid "Model"
+msgstr "الموديل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__model_numbers
+msgid "Model No."
+msgstr "رقم الموديل"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_sales_target_form
+msgid "Models Sold"
+msgstr "الموديلات المباعة"
+
+#. module: dealer
+#: model:res.groups,name:dealer.group_dealer_module_user
+msgid "Module User"
+msgstr "مستخدم التطبيق"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__month
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__month
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__month
+msgid "Month"
+msgstr "الشهر"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_vi_monthly_sales_target_dealer
+msgid "Monthly Sales Target Comparison"
+msgstr "مقارنة هدف المبيعات الشهري"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__dealer_promotion_multiplier_value
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__general_promotion_multiplier_value
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__dealer_promotion_multiplier_value
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__general_promotion_multiplier_value
+msgid "Multiplier Value"
+msgstr "قيمة المضاعف"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__my_activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__my_activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__my_activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__my_activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__my_activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "الموعد النهائي لنشاطاتي "
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__product_name
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__name
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__product_name
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+msgid "Name"
+msgstr "الاسم"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_confirm_promoter_override__new_assignment_id
+msgid "New Assignment"
+msgstr "تعيين جديد"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__activity_date_deadline
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "الموعد النهائي للنشاط التالي"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__activity_summary
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__activity_summary
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__activity_summary
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__activity_summary
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__activity_summary
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__activity_summary
+msgid "Next Activity Summary"
+msgstr "ملخص النشاط التالي"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__activity_type_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__activity_type_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__activity_type_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__activity_type_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__activity_type_id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__activity_type_id
+msgid "Next Activity Type"
+msgstr "نوع النشاط التالي"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "No file detected!\n\n1. Make sure you wait for the file to finish uploading (its name will appear under the Attachments button).\n2. If this is a new record, please Save it first (click the cloud icon at the top) before clicking Auto-Extract."
+msgstr "لم يتم العثور على ملف!\n\n1. انتظر حتى يكتمل رفع الملف (يظهر اسمه أسفل زر المرفقات).\n2. إذا كان السجل جديدًا فاحفظه أولًا (أيقونة السحابة في الأعلى) قبل الاستخراج التلقائي."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__notes
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__notes
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__notes
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__notes
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_form
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales
+msgid "Notes"
+msgstr "ملاحظات"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Notes are mandatory for Sales Return."
+msgstr "الملاحظات إلزامية في مرتجع المبيعات."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_kanban
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_kanban_mob
+msgid "Notes:"
+msgstr "ملاحظات:"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__11
+msgid "November"
+msgstr "نوفمبر"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__message_needaction_counter
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__message_needaction_counter
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__message_needaction_counter
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__message_needaction_counter
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__message_needaction_counter
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__message_needaction_counter
+msgid "Number of Actions"
+msgstr "عدد الإجراءات"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__message_has_error_counter
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__message_has_error_counter
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__message_has_error_counter
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__message_has_error_counter
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__message_has_error_counter
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__message_has_error_counter
+msgid "Number of errors"
+msgstr "عدد الأخطاء "
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_assignment__message_needaction_counter
+#: model:ir.model.fields,help:dealer.field_dsales_product_size__message_needaction_counter
+#: model:ir.model.fields,help:dealer.field_dsales_shop_status__message_needaction_counter
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__message_needaction_counter
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__message_needaction_counter
+#: model:ir.model.fields,help:dealer.field_fsm_loyalty_redemption__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "عدد الرسائل التي تتطلب اتخاذ إجراء"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_assignment__message_has_error_counter
+#: model:ir.model.fields,help:dealer.field_dsales_product_size__message_has_error_counter
+#: model:ir.model.fields,help:dealer.field_dsales_shop_status__message_has_error_counter
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__message_has_error_counter
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__message_has_error_counter
+#: model:ir.model.fields,help:dealer.field_fsm_loyalty_redemption__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "عدد الرسائل الحادث بها خطأ في التسليم"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "OCR Processing Error: %s"
+msgstr "خطأ في قراءة المستند: %s"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "OCR failed to extract any readable line items."
+msgstr "تعذر استخراج أي بنود مقروءة من المستند."
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__10
+msgid "October"
+msgstr "أكتوبر"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/res_user.py:0
+#, python-format
+msgid "Only one Default Authority user is allowed for the whole project."
+msgstr "يسمح بمستخدم واحد فقط لصلاحية الاعتماد الافتراضية."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/fsm_loyalty_redemption.py:0
+#, python-format
+msgid "Only processed redemptions can be printed."
+msgstr "يمكن طباعة الاستبدالات المنفذة فقط."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_region__partner_id
+msgid "Partner"
+msgstr "الشريك"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__payment_reference
+msgid "Payment Reference"
+msgstr "مرجع الدفع"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/wizard/sales_target_import_wizard.py:0
+#, python-format
+msgid "Please upload a file to import."
+msgstr "يرجى رفع ملف للاستيراد."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__points_redeemed
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "Points Redeemed"
+msgstr "النقاط المستبدلة"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_redemption_form
+msgid "Print Receipt"
+msgstr "طباعة الإيصال"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__priority
+msgid "Priority"
+msgstr "الأولوية"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_kanban
+msgid "Priority:"
+msgstr "الأولوية:"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_redemption_form
+msgid "Process Redemption"
+msgstr "تنفيذ الاستبدال"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__fsm_loyalty_redemption__state__processed
+#: model_terms:ir.ui.view,arch_db:dealer.view_fsm_loyalty_redemption_search
+msgid "Processed"
+msgstr "منفذ"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_product_template
+#: model_terms:ir.ui.view,arch_db:dealer.view_kanban_product_product_code_only
+msgid "Product"
+msgstr "المنتج"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_dsales_product_size
+msgid "Product Capacity Master"
+msgstr "بيانات سعات المنتجات"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__product_category_id
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__franchise_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__product_category_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__product_category_id
+msgid "Product Category"
+msgstr "فئة المنتج"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__product_group_id
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__group_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__group_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__product_group_id
+msgid "Product Group"
+msgstr "مجموعة المنتج"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__product_group_code
+msgid "Product Group Code"
+msgstr "رمز مجموعة المنتج"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__product_group_name
+msgid "Product Group Name"
+msgstr "اسم مجموعة المنتج"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_product_size_form
+msgid "Product Size"
+msgstr "سعة المنتج"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_product_size_tree
+msgid "Product Sizes"
+msgstr "سعات المنتجات"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__product_subgroup_id
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__subgroup_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__subgroup_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__product_subgroup_id
+msgid "Product Sub Group"
+msgstr "المجموعة الفرعية للمنتج"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_product_product
+msgid "Product Variant"
+msgstr "المنتج"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__qty
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__qty
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__qty
+msgid "Qty"
+msgstr "الكمية"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_kanban_dealer_showroom_sales_mobile
+msgid "Qty:"
+msgstr "الكمية:"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__qty
+msgid "Quantity"
+msgstr "الكمية"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "Quantity must be greater than zero."
+msgstr "يجب أن تكون الكمية أكبر من صفر."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_reject_wizard__reason
+msgid "Reason"
+msgstr "السبب"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/fsm_loyalty_redemption.py:0
+#: model:ir.model.constraint,message:dealer.constraint_fsm_loyalty_redemption_points_positive
+#, python-format
+msgid "Redeemed points must be greater than zero."
+msgstr "يجب أن تكون النقاط المستبدلة أكبر من صفر."
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__fsm_loyalty_audit__type__3
+msgid "Redemption"
+msgstr "استبدال"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__name
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__name
+msgid "Redemption Reference"
+msgstr "مرجع الاستبدال"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/fsm_loyalty_redemption.py:0
+#, python-format
+msgid "Redemption already processed."
+msgstr "تم تنفيذ الاستبدال من قبل."
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_loyalty_redemption
+#: model:ir.ui.menu,name:dealer.menu_fsm_loyalty_redemption
+msgid "Redemptions"
+msgstr "استبدال النقاط"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__reference
+msgid "Reference"
+msgstr "المرجع"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_res_region
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__region
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__region_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__region_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__region_id
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__region_name
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_showroom_search
+msgid "Region"
+msgstr "المنطقة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_region__code
+msgid "Region Code"
+msgstr "رمز المنطقة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_region__name
+msgid "Region Name"
+msgstr "اسم المنطقة"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+msgid "Reject"
+msgstr "رفض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__reject_reason
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__reject_reason
+msgid "Reject Reason"
+msgstr "سبب الرفض"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_dsales_reject_wizard
+#: model_terms:ir.ui.view,arch_db:dealer.view_dsales_reject_wizard_form
+msgid "Reject Sales"
+msgstr "رفض البيع"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_dsales_reject_wizard
+msgid "Reject Sales Wizard"
+msgstr "معالج رفض البيع"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dsales_showroom_sales__state__rejected
+msgid "Rejected"
+msgstr "مرفوض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__rejected_by
+msgid "Rejected By"
+msgstr "رفض بواسطة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__rejected_date
+msgid "Rejected Date"
+msgstr "تاريخ الرفض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__requires_approval
+msgid "Requires Approval"
+msgstr "يتطلب الاعتماد"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__activity_user_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_product_size__activity_user_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__activity_user_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__activity_user_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__activity_user_id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__activity_user_id
+msgid "Responsible User"
+msgstr "المستخدم المسؤول"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__retailer_sales_limit
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__retailer_sales_limit
+msgid "Retailer Sales Limit"
+msgstr "حد مبيعات التجزئة"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_dealer_showroom_sales
+#: model:ir.ui.menu,name:dealer.menu_dealer_showroom_sales
+msgid "Review Shop Sales"
+msgstr "مراجعة مبيعات المعرض"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_dealer_shop_status
+#: model:ir.model,name:dealer.model_dsales_shop_status
+#: model:ir.ui.menu,name:dealer.menu_dealer_shop_status_root
+msgid "Review Shop Status"
+msgstr "مراجعة حالة المعرض"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_dsales_showroom_sales
+msgid "Review Showroom Sales"
+msgstr "مراجعة مبيعات المعرض"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "SR"
+msgstr "ريال"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__sale_dealer_user_ids
+msgid "Sale Dealer User"
+msgstr "مندوب المبيعات"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__sales_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__sales_id
+#: model:ir.model.fields.selection,name:dealer.selection__fsm_loyalty_audit__type__1
+msgid "Sales"
+msgstr "المبيعات"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Sales Filters &amp; Limits"
+msgstr "فلاتر المبيعات وحدودها"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__line_ids
+msgid "Sales Lines"
+msgstr "بنود البيع"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__sales_qty
+msgid "Sales Qty"
+msgstr "كمية المبيعات"
+
+#. module: dealer
+#: model:res.groups,name:dealer.group_dealer_sales_readonly
+msgid "Sales Readonly"
+msgstr "المبيعات للقراءة فقط"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__sales_id
+msgid "Sales Record"
+msgstr "سجل البيع"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__is_sales_return
+msgid "Sales Return"
+msgstr "مرتجع مبيعات"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_sales_target
+#: model:ir.ui.menu,name:dealer.menu_sales_target
+msgid "Sales Target Entries"
+msgstr "سجلات أهداف المبيعات"
+
+#. module: dealer
+#: model:ir.ui.menu,name:dealer.menu_sales_target_root
+msgid "Sales Targets"
+msgstr "أهداف المبيعات"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_dealer_salestarget_mobile
+#: model:ir.actions.act_window,name:dealer.action_vi_monthly_sales_target
+#: model:ir.ui.menu,name:dealer.menu_dealer_salestarget_mobile
+#: model_terms:ir.ui.view,arch_db:dealer.view_vi_monthly_sales_target_pivot
+msgid "Sales vs Target"
+msgstr "المبيعات مقابل الهدف"
+
+#. module: dealer
+#: model:ir.ui.menu,name:dealer.menu_vi_monthly_sales_target
+msgid "Sales vs Target Report"
+msgstr "تقرير المبيعات مقابل الهدف"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__sale_dealer_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__sale_dealer_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__dealer_assignment_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__sale_dealer_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__dealer_assignment_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__user_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__user_id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__salesman_id
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__salesman_id
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__sale_dealer_id
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_search
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_assignment
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_showroom_sales
+#: model_terms:ir.ui.view,arch_db:dealer.view_tree_dealer_showroom_sales_approval
+msgid "Salesman"
+msgstr "مندوب المبيعات"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__salesman_code
+msgid "Salesman Code"
+msgstr "رمز المندوب"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom
+msgid "Salesman Information"
+msgstr "معلومات مندوب المبيعات"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_product_product__fsm_loyalty_points
+#: model:ir.model.fields,field_description:dealer.field_product_template__fsm_loyalty_points
+msgid "Salesman Loyalty Point"
+msgstr "نقاط ولاء المندوب"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__salesman_name
+msgid "Salesman Name"
+msgstr "اسم المندوب"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__sale_dealer_required
+msgid "Salesman Required"
+msgstr "يتطلب مندوب مبيعات"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_search
+msgid "Search Shop Status"
+msgstr "البحث في حالة المعرض"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_showroom_sales
+msgid "Search Showroom Sales"
+msgstr "البحث في مبيعات المعرض"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dealer_sales_target__month__09
+msgid "September"
+msgstr "سبتمبر"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_hr_config_settings__dealer_wfo_radius
+#: model:ir.model.fields,help:dealer.field_res_config_settings__dealer_wfo_radius
+msgid "Set the allowed radius (in meters) for dealer's Work From Office location validation."
+msgstr "حدد النطاق المسموح (بالمتر) للتحقق من موقع عمل الوكيل."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_assignment
+msgid "Shift 1"
+msgstr "الوردية 1"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_assignment.py:0
+#, python-format
+msgid "Shift 1 'From' and 'To' are required."
+msgstr "وقت بداية الوردية 1 ونهايتها مطلوبان."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_assignment.py:0
+#, python-format
+msgid "Shift 1 'To' must be after 'From'."
+msgstr "يجب أن تكون نهاية الوردية 1 بعد بدايتها."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__shift1_from
+msgid "Shift 1 From"
+msgstr "الوردية 1 من"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__shift1_to
+msgid "Shift 1 To"
+msgstr "الوردية 1 إلى"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_assignment
+msgid "Shift 2"
+msgstr "الوردية 2"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_assignment.py:0
+#, python-format
+msgid "Shift 2 'From' is required if 'To' is provided."
+msgstr "وقت بداية الوردية 2 مطلوب عند إدخال نهايتها."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_assignment.py:0
+#, python-format
+msgid "Shift 2 'To' must be after 'From'."
+msgstr "يجب أن تكون نهاية الوردية 2 بعد بدايتها."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__shift2_from
+msgid "Shift 2 From"
+msgstr "الوردية 2 من"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__shift2_to
+msgid "Shift 2 To"
+msgstr "الوردية 2 إلى"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_assignment.py:0
+#, python-format
+msgid "Shift 2 must start after Shift 1 ends."
+msgstr "يجب أن تبدأ الوردية 2 بعد انتهاء الوردية 1."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__shift1_from
+msgid "Shift-1 From Time"
+msgstr "الوردية 1 من"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__shift1_to
+msgid "Shift-1 To Time"
+msgstr "الوردية 1 إلى"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__shift2_from
+msgid "Shift-2 From Time"
+msgstr "الوردية 2 من"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__shift2_to
+msgid "Shift-2 To Time"
+msgstr "الوردية 2 إلى"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__showroom_code
+msgid "Shop Code"
+msgstr "رمز المعرض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__showroom_name
+msgid "Shop Name"
+msgstr "اسم المعرض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__show_dealer_menu
+#: model:ir.model.fields,field_description:dealer.field_product_product__show_dealer_menu
+#: model:ir.model.fields,field_description:dealer.field_product_template__show_dealer_menu
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__show_dealer_menu
+msgid "Show Dealer Menu"
+msgstr "إظهار قائمة الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_product_product__show_in_dealer_app
+#: model:ir.model.fields,field_description:dealer.field_product_template__show_in_dealer_app
+msgid "Show in Dealer App"
+msgstr "إظهار في تطبيق الوكيل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__dealer_showroom_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__dealer_showroom_id
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__showroom_id
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_search
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_assignment
+msgid "Showroom"
+msgstr "المعرض"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_showroom_search
+msgid "Showroom Code"
+msgstr "رمز المعرض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__showroom_latitude
+msgid "Showroom Latitude"
+msgstr "خط عرض المعرض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__showroom_longitude
+msgid "Showroom Longitude"
+msgstr "خط طول المعرض"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_showroom_search
+msgid "Showroom Name"
+msgstr "اسم المعرض"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_tree_dealer_showroom_sales
+msgid "Showroom Sales"
+msgstr "مبيعات المعرض"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_dsales_showroom_sales_line
+msgid "Showroom Sales Line"
+msgstr "بند مبيعات المعرض"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/hr_attendance_Old.py:0
+#, python-format
+msgid "Showroom location is not configured."
+msgstr "لم يتم تحديد موقع المعرض."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_shop_status_kanban
+msgid "Showroom:"
+msgstr "المعرض:"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_dealer_showroom_search
+msgid "Showrooms"
+msgstr "المعارض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_filter_summary_wizard__start_date
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit_stmt_filter_wizard__start_date
+msgid "Start Date"
+msgstr "تاريخ البدء"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__state
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__state
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_approve_wizard__state
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__state
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__state
+msgid "Status"
+msgstr "الحالة"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_assignment__activity_state
+#: model:ir.model.fields,help:dealer.field_dsales_product_size__activity_state
+#: model:ir.model.fields,help:dealer.field_dsales_shop_status__activity_state
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__activity_state
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__activity_state
+#: model:ir.model.fields,help:dealer.field_fsm_loyalty_redemption__activity_state
+msgid "Status based on activities\nOverdue: Due date is already passed\nToday: Activity date is today\nPlanned: Future activities."
+msgstr "الأنشطة المعتمدة على الحالة\nالمتأخرة: تاريخ الاستحقاق مر\nاليوم: تاريخ النشاط هو اليوم\nالمخطط: الأنشطة المستقبلية."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales_approval
+#: model_terms:ir.ui.view,arch_db:dealer.view_search_dealer_showroom_sales
+msgid "Sub Group"
+msgstr "المجموعة الفرعية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__subgroup_code
+msgid "Sub Group Code"
+msgstr "رمز المجموعة الفرعية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__subgroup_name
+msgid "Sub Group Name"
+msgstr "اسم المجموعة الفرعية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__subgroup_name
+msgid "Subgroup Name"
+msgstr "اسم المجموعة الفرعية"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.dealer_sales_line_wizard_form
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom_sales
+msgid "Submit"
+msgstr "إرسال"
+
+#. module: dealer
+#: model:ir.model.fields.selection,name:dealer.selection__dsales_showroom_sales__state__submitted
+msgid "Submitted"
+msgstr "مُرسل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__submitted_by
+msgid "Submitted By"
+msgstr "أرسل بواسطة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__submitted_date
+msgid "Submitted Date"
+msgstr "تاريخ الإرسال"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_line_wizard__target_category_id
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales_line__target_category_id
+msgid "Target Category"
+msgstr "الفئة المستهدفة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__target_qty
+msgid "Target Qty"
+msgstr "الكمية المستهدفة"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__target_qty
+msgid "Target Quantity"
+msgstr "الكمية المستهدفة"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__applied_multiplier
+msgid "The final multiplier applied to loyalty points for this invoice."
+msgstr "المضاعف النهائي المطبق على نقاط الولاء لهذه الفاتورة."
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dealer_sales_target__model_numbers
+msgid "The model chosen on the target. When none is chosen, the models of the approved sales counted in this entry."
+msgstr "الموديل المحدد في الهدف. إذا لم يحدد موديل فتظهر موديلات المبيعات المعتمدة المحسوبة في هذا السجل."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "The product '%s' has already been added to this sale. Please update the quantity instead of adding the same item again."
+msgstr "المنتج '%s' مضاف إلى هذا البيع من قبل. يرجى تعديل الكمية بدلًا من إضافته مرة أخرى."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.res_config_settings_view_form_dealer
+msgid "Tick this to show or hide the Dealer menu in the backend."
+msgstr "حدد هذا الخيار لإظهار قائمة الوكيل أو إخفائها."
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_hr_config_settings__show_dealer_menu
+#: model:ir.model.fields,help:dealer.field_res_config_settings__show_dealer_menu
+msgid "Tick to show the dealer menu in the backend."
+msgstr "حدد هذا الخيار لإظهار قائمة الوكيل."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_assignment__to_date
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom__to_date
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__dealer_promotion_to_date
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__general_promotion_to_date
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__dealer_promotion_to_date
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__general_promotion_to_date
+msgid "To Date"
+msgstr "إلى تاريخ"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/wizard/sales_target_import_wizard.py:0
+#, python-format
+msgid "To import Excel files you must install 'pandas' and 'openpyxl'."
+msgstr "لاستيراد ملفات Excel يجب تثبيت 'pandas' و 'openpyxl'."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__total_qty
+msgid "Total Quantity"
+msgstr "إجمالي الكمية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_redemption__transaction_reference
+msgid "Transaction Reference"
+msgstr "مرجع العملية"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_fsm_loyalty_audit__type
+msgid "Type"
+msgstr "النوع"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dsales_assignment__activity_exception_decoration
+#: model:ir.model.fields,help:dealer.field_dsales_product_size__activity_exception_decoration
+#: model:ir.model.fields,help:dealer.field_dsales_shop_status__activity_exception_decoration
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__activity_exception_decoration
+#: model:ir.model.fields,help:dealer.field_dsales_showroom_sales__activity_exception_decoration
+#: model:ir.model.fields,help:dealer.field_fsm_loyalty_redemption__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "نوع النشاط المستثنى في السجل. "
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_dealer_sales_target__showroom_code
+#: model:ir.model.fields,help:dealer.field_dsales_showroom__dealer_showroom_code
+msgid "Unique code for the showroom (e.g., E001-JS1)"
+msgstr "رمز فريد للمعرض (مثال: E001-JS1)"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.view_form_dealer_showroom
+msgid "Update"
+msgstr "تحديث"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_dealer_sales_mobile
+#: model:ir.ui.menu,name:dealer.menu_dealer_sales_mobile
+msgid "Update Sales"
+msgstr "تحديث المبيعات"
+
+#. module: dealer
+#: model:ir.actions.act_window,name:dealer.action_dealer_status_mobile
+#: model:ir.ui.menu,name:dealer.menu_dealer_status_mobile
+msgid "Update Shop Status"
+msgstr "تحديث حالة المعرض"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_sales_target_import_wizard__file
+msgid "Upload File"
+msgstr "رفع ملف"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__scan_attachment_ids
+msgid "Upload document/image scanner"
+msgstr "رفع مستند أو صورة"
+
+#. module: dealer
+#: model:ir.model,name:dealer.model_res_users
+msgid "User"
+msgstr "المستخدم"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_hr_config_settings__validate_geo_location
+#: model:ir.model.fields,field_description:dealer.field_res_config_settings__validate_geo_location
+msgid "Validate for Geo Location"
+msgstr "التحقق من الموقع الجغرافي"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__variance
+msgid "Variance"
+msgstr "الفرق"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__variance_percent
+msgid "Variance %"
+msgstr "نسبة الفرق %"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__work_center_location_id
+msgid "Work Center"
+msgstr "مركز العمل"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_res_users__dealer_city_id
+msgid "Working City"
+msgstr "مدينة العمل"
+
+#. module: dealer
+#: model:ir.model.fields,help:dealer.field_sales_target_import_wizard__file
+msgid "XLSX, XLS or CSV file"
+msgstr "ملف XLSX أو XLS أو CSV"
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dealer_sales_target__year
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__year
+#: model:ir.model.fields,field_description:dealer.field_vi_monthly_sales_target_dealer__year
+msgid "Year"
+msgstr "السنة"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/fsm_loyalty_redemption.py:0
+#, python-format
+msgid "You cannot create records with the 'processed' state."
+msgstr "لا يمكنك إنشاء سجلات بحالة \"منفذ\"."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/fsm_loyalty_redemption.py:0
+#, python-format
+msgid "You cannot delete processed loyalty redemption records."
+msgstr "لا يمكنك حذف استبدالات النقاط المنفذة."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_shop_status.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "You cannot enter sales. You are not in a valid location (distance %.2f m)."
+msgstr "لا يمكنك تسجيل المبيعات. أنت لست في موقع صحيح (المسافة %.2f متر)."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/fsm_loyalty_redemption.py:0
+#, python-format
+msgid "You cannot modify records with the 'processed' state."
+msgstr "لا يمكنك تعديل سجلات بحالة \"منفذ\"."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "You cannot update sales after checkout (%s)."
+msgstr "لا يمكنك تحديث المبيعات بعد تسجيل الانصراف (%s)."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "You do not have the authority to approve sales records."
+msgstr "ليست لديك صلاحية اعتماد المبيعات."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "You do not have the authority to reject sales records."
+msgstr "ليست لديك صلاحية رفض المبيعات."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom.py:0
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#: code:addons/dealer/models/hr_attendance.py:0
+#: code:addons/dealer/models/sales_target.py:0
+#: code:addons/dealer/models/vi_monthly_sales_target.py:0
+#, python-format
+msgid "You have read-only access to sales records."
+msgstr "لديك صلاحية قراءة المبيعات فقط."
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/hr_attendance_Old.py:0
+#, python-format
+msgid "Your location could not be detected."
+msgstr "تعذر تحديد موقعك."
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "___________________________<br/>\n                                <strong>Authorized Signature</strong>"
+msgstr "___________________________<br/>\n                                <strong>التوقيع المعتمد</strong>"
+
+#. module: dealer
+#: model_terms:ir.ui.view,arch_db:dealer.report_fsm_loyalty_redemption_document
+msgid "___________________________<br/>\n                                <strong>Dealer Signature</strong>"
+msgstr "___________________________<br/>\n                                <strong>توقيع الوكيل</strong>"
+
+#. module: dealer
+#. odoo-python
+#: code:addons/dealer/models/dealer_showroom_sales.py:0
+#, python-format
+msgid "date_time is required for dealer sales."
+msgstr "التاريخ والوقت مطلوبان لتسجيل البيع."
+
+#. module: dealer
+#: model:ir.model.fields,field_description:dealer.field_dsales_shop_status__dealer_mobile_user_bool
+#: model:ir.model.fields,field_description:dealer.field_dsales_showroom_sales__dealer_mobile_user_bool
+msgid "dealer Mobile User"
+msgstr "مستخدم الجوال للوكيل"
+
+# The captions below belong to other apps, but show on the Floor Salesman pages (the Dealers form, the menu and the top bar).
+# Their own files stay as they are.
+#. module: geomarking_attendance_mobile_app_knk
+#: model:ir.ui.menu,name:geomarking_attendance_mobile_app_knk.root_geo_marking_menu
+msgid "Geo Marking App"
+msgstr "تطبيق تحديد الموقع"
+
+#. module: hhs_loyalty_collected_partner
+#: model:ir.model.fields,field_description:hhs_loyalty_collected_partner.field_res_partner__total_adjustment
+msgid "Total"
+msgstr "الإجمالي"
+
+#. module: hhs_loyalty_collected_partner
+#: model:ir.model.fields,field_description:hhs_loyalty_collected_partner.field_res_partner__total_collected_points
+msgid "Total Collected Points"
+msgstr "إجمالي النقاط المكتسبة"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__activate_loyalty_feature
+msgid "Activate Loyalty Feature"
+msgstr "تفعيل ميزة الولاء"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__activation_date
+msgid "Activation Date"
+msgstr "تاريخ التفعيل"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields.selection,name:hhs_loyalty_management.selection__customer_loyalty_points_history__clph_doctype__99
+msgid "Adjustment"
+msgstr "تسوية"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__applicable_loyalty_line_ids
+msgid "Applicable Loyalty Lines"
+msgstr "بنود الولاء المطبقة"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__balance_points_regular
+msgid "Balance"
+msgstr "الرصيد"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Bonus Points"
+msgstr "نقاط إضافية"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_customer_tier_movement_history__movement_date
+msgid "Changed Date"
+msgstr "تاريخ التغيير"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__collected_points_regular
+msgid "Collected"
+msgstr "المكتسبة"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields.selection,name:hhs_loyalty_management.selection__customer_loyalty_points_history__clph_doctype__02
+msgid "Credit Note"
+msgstr "إشعار دائن"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_customer_tier_movement_history__customer_id
+msgid "Customer"
+msgstr "العميل"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Date"
+msgstr "التاريخ"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__expired_points_regular
+msgid "Expired"
+msgstr "المنتهية"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields.selection,name:hhs_loyalty_management.selection__customer_loyalty_points_history__clph_doctype__97
+msgid "Expiry"
+msgstr "انتهاء الصلاحية"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields.selection,name:hhs_loyalty_management.selection__customer_loyalty_points_history__clph_doctype__01
+msgid "Invoice"
+msgstr "فاتورة"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Loyalty"
+msgstr "الولاء"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Loyalty Details"
+msgstr "تفاصيل الولاء"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Loyalty Point Setup"
+msgstr "إعداد نقاط الولاء"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Loyalty Transaction History"
+msgstr "سجل حركات الولاء"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__loyalty_transaction_ids
+msgid "Loyalty Transactions"
+msgstr "حركات الولاء"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_customer_tier_movement_history__new_tier_id
+msgid "New Tier"
+msgstr "المستوى الجديد"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_customer_tier_movement_history__old_tier_id
+msgid "Old Tier"
+msgstr "المستوى السابق"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_customer_loyalty_line__loyalty_points
+msgid "Points"
+msgstr "النقاط"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_customer_loyalty_line__product_id
+msgid "Product"
+msgstr "المنتج"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_customer_loyalty_points_history__reason_type_id
+msgid "Reason Type"
+msgstr "نوع السبب"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__redeem_points_regular
+#: model:ir.model.fields.selection,name:hhs_loyalty_management.selection__customer_loyalty_points_history__clph_doctype__98
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Redeem"
+msgstr "استبدال"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__redemption_deadline
+msgid "Redemption Deadline"
+msgstr "آخر موعد للاستبدال"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_customer_loyalty_points_history__clph_docnumber
+msgid "Reference"
+msgstr "المرجع"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Regular"
+msgstr "عادية"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Regular Points"
+msgstr "النقاط العادية"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__tier_name
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Tier"
+msgstr "المستوى"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Tier Information"
+msgstr "معلومات المستوى"
+
+#. module: hhs_loyalty_management
+#: model:ir.model.fields,field_description:hhs_loyalty_management.field_res_partner__tier_movement_history_ids
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Tier Movement History"
+msgstr "سجل تغيير المستوى"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Transaction History"
+msgstr "سجل الحركات"
+
+#. module: hhs_loyalty_management
+#: model_terms:ir.ui.view,arch_db:hhs_loyalty_management.view_crm_partner_loyalty_form
+msgid "Type"
+msgstr "النوع"
+
+#. module: hide_mobile_menu
+#: model:ir.model.fields,field_description:hide_mobile_menu.field_res_partner__district_id
+msgid "Customer District"
+msgstr "حي العميل"
+
+#. module: ks_dashboard_ninja
+#: model:ir.ui.menu,name:ks_dashboard_ninja.board_menu_root
+msgid "My Dashboard"
+msgstr "لوحة معلوماتي"
+
+#. module: machine_repair_management
+#: model:ir.model.fields,field_description:machine_repair_management.field_res_partner__blocked_customer
+msgid "Blocked Customer"
+msgstr "عميل محظور"
+
+#. module: machine_repair_management
+#: model:ir.model.fields,field_description:machine_repair_management.field_res_partner__blocked_reason
+msgid "Blocked reason"
+msgstr "سبب الحظر"
+
+#. module: machine_repair_management
+#: model:ir.model.fields.selection,name:machine_repair_management.selection__res_partner__additional_identification_scheme__crn
+msgid "Commercial Registration Number"
+msgstr "رقم السجل التجاري"
+
+#. module: machine_repair_management
+#: model_terms:ir.ui.view,arch_db:machine_repair_management.view_partner_form_inherit_view
+msgid "District"
+msgstr "الحي"
+
+#. module: machine_repair_management
+#: model:ir.model.fields,field_description:machine_repair_management.field_res_partner__additional_identification_number
+msgid "Identification Number"
+msgstr "رقم الهوية"
+
+#. module: machine_repair_management
+#: model:ir.model.fields,field_description:machine_repair_management.field_res_partner__additional_identification_scheme
+msgid "Identification Scheme"
+msgstr "نوع الهوية"
+
+#. module: machine_repair_management
+#: model:ir.model.fields.selection,name:machine_repair_management.selection__res_partner__additional_identification_scheme__iqa
+msgid "Iqama Number"
+msgstr "رقم الإقامة"
+
+#. module: machine_repair_management
+#: model:ir.model.fields.selection,name:machine_repair_management.selection__res_partner__additional_identification_scheme__nat
+msgid "National ID"
+msgstr "الهوية الوطنية"
+
+#. module: machine_repair_management
+#: model:ir.model.fields.selection,name:machine_repair_management.selection__res_partner__additional_identification_scheme__tin
+msgid "Tax Identification Number"
+msgstr "الرقم التعريفي الضريبي"
+
+#. module: partner_classification
+#: model:ir.model.fields,field_description:partner_classification.field_res_partner__partner_classification_id
+msgid "Partner Classification"
+msgstr "تصنيف الشريك"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__partner_type_hhs__both
+msgid "Both"
+msgstr "كلاهما"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__sub_partner_type__crm_lead
+msgid "CRM Lead"
+msgstr "عميل محتمل"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__sub_partner_type__crm_service
+msgid "CRM Service"
+msgstr "خدمة العملاء"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__partner_type_hhs__customer
+msgid "Customer"
+msgstr "العميل"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__sub_partner_type__dealer
+msgid "Dealer"
+msgstr "وكيل"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields,field_description:partner_type_hhs.field_res_partner__sub_partner_type
+msgid "Partner Sub Type"
+msgstr "النوع الفرعي للشريك"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields,field_description:partner_type_hhs.field_res_partner__partner_type_hhs
+msgid "Partner Type"
+msgstr "نوع الشريك"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__sub_partner_type__project
+msgid "Project"
+msgstr "مشروع"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__sub_partner_type__retail
+msgid "Retail Customer"
+msgstr "عميل تجزئة"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__sub_partner_type__service_pro
+msgid "Service Pro"
+msgstr "سيرفس برو"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__partner_type_hhs__u
+msgid "User"
+msgstr "مستخدم"
+
+#. module: partner_type_hhs
+#: model:ir.model.fields.selection,name:partner_type_hhs.selection__res_partner__partner_type_hhs__vendor
+msgid "Vendor"
+msgstr "مورّد"
+
+#. module: salesman_type
+#: model:ir.model.fields,field_description:salesman_type.field_res_partner__salesman_type_id
+msgid "Salesman Type"
+msgstr "نوع مندوب المبيعات"
+
+#. module: dealer
+#. odoo-javascript
+#: code:addons/menu_search_bar/static/src/xml/menu_search.xml:0
+#, python-format
+msgid "Search menu or submenu..."
+msgstr "ابحث في القوائم..."
+
+#. module: dealer
+#. odoo-javascript
+#: code:addons/menu_search_bar/static/src/xml/menu_search.xml:0
+#, python-format
+msgid "Clear search"
+msgstr "مسح البحث"
+
+#. module: dealer
+#. odoo-javascript
+#: code:addons/easy_language_selector/static/src/xml/language_systray_templates.xml:0
+#, python-format
+msgid "Select Language"
+msgstr "اختر اللغة"
